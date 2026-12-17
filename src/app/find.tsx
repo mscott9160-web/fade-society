@@ -1,6 +1,7 @@
 import React from "react";
-import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { getDataMode } from "@/data/supabase-client";
 import { barbers as localBarbers, studios as localStudios } from "@/domain/catalog";
 import { useAppStore } from "@/state/app-store";
@@ -11,6 +12,7 @@ export default function FindScreen() {
   const router = useRouter();
   const { barbers, studios, catalogLoading, catalogError, refreshCatalog } = useAppStore();
   const theme = useCustomerTheme();
+  const styles = createStyles(theme);
   const live = getDataMode() === "supabase";
   const visibleBarbers = live ? barbers : localBarbers;
   const visibleStudios = live ? studios : localStudios;
@@ -92,26 +94,28 @@ export default function FindScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#F5F0EA" },
-  container: { padding: 20, paddingTop: 4, paddingBottom: 110 },
-  empty: { padding: 20 },
-  title: { color: "#171717", fontSize: 32, fontWeight: "800", marginTop: 0 },
-  subtitle: { color: "#736C62", marginTop: 2, fontSize: 15 },
-  list: { gap: 10, marginTop: 8 },
-  barberButton: {
-    minHeight: 84,
-    borderRadius: 14,
-    backgroundColor: "#FFF",
-    borderWidth: 1,
-    borderColor: "#E9DED0",
-    padding: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  barberName: { color: "#171717", fontSize: 17, fontWeight: "800" },
-  barberMeta: { color: "#736C62", marginTop: 4 },
-  barberDetail: { color: "#736C62", marginTop: 4, fontSize: 12 },
-  bookText: { color: "#8A6A3A", fontWeight: "800" },
-});
+function createStyles(theme: ReturnType<typeof useCustomerTheme>) {
+  return StyleSheet.create({
+    safeArea: { flex: 1, backgroundColor: theme.background },
+    container: { padding: 20, paddingTop: 4, paddingBottom: 110 },
+    empty: { padding: 20 },
+    title: { color: theme.text, fontSize: 32 * theme.textScale, fontWeight: "800", marginTop: 0 },
+    subtitle: { color: theme.secondaryText, marginTop: 2, fontSize: 15 * theme.textScale },
+    list: { gap: 10, marginTop: 8 },
+    barberButton: {
+      minHeight: 84,
+      borderRadius: 14,
+      backgroundColor: theme.surface,
+      borderWidth: 1,
+      borderColor: theme.border,
+      padding: 16,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    barberName: { color: theme.text, fontSize: 17 * theme.textScale, fontWeight: "800" },
+    barberMeta: { color: theme.secondaryText, marginTop: 4, fontSize: 14 * theme.textScale },
+    barberDetail: { color: theme.secondaryText, marginTop: 4, fontSize: 12 * theme.textScale },
+    bookText: { color: theme.accent, fontWeight: "800", fontSize: 14 * theme.textScale },
+  });
+}

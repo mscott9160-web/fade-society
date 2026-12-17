@@ -12,6 +12,7 @@ export default function SettingsScreen() {
   const { preferences, updatePreferences, currentUser, role, signOut, barbers, studios } =
     useAppStore();
   const theme = useCustomerTheme();
+  const styles = createStyles(theme);
   const scaled = (size: number) => size * theme.textScale;
   const [signingOut, setSigningOut] = useState(false);
   const providerStudio =
@@ -74,13 +75,6 @@ export default function SettingsScreen() {
           <Text style={[styles.sectionTitle, { color: theme.text, fontSize: scaled(17) }]}>
             Accessibility
           </Text>
-          <SettingRow
-            label="Accessibility hints"
-            description="Include extra spoken guidance on interactive controls."
-            value={preferences.accessibilityHints}
-            onValueChange={(value) => updatePreferences({ accessibilityHints: value })}
-            theme={theme}
-          />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="VoiceOver instructions"
@@ -143,6 +137,7 @@ function SettingRow({
   onValueChange: (value: boolean) => void;
   theme: ReturnType<typeof useCustomerTheme>;
 }) {
+  const styles = createStyles(theme);
   return (
     <View style={[styles.row, { borderTopColor: theme.border }]}>
       <View style={styles.infoCopy}>
@@ -171,50 +166,57 @@ function SettingRow({
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#F5F0EA" },
-  container: { padding: 18, paddingBottom: 48 },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    minHeight: 48,
-  },
-  back: { minWidth: 64, minHeight: 44, justifyContent: "center" },
-  backText: { color: "#8A6A3A", fontWeight: "800" },
-  spacer: { minWidth: 64 },
-  title: { color: "#171717", fontSize: 22, fontWeight: "800" },
-  subtitle: { color: "#736C62", marginBottom: 12 },
-  section: { backgroundColor: "#FFF", borderRadius: 18, padding: 16, marginTop: 14 },
-  sectionTitle: { color: "#171717", fontSize: 17, fontWeight: "800", marginBottom: 8 },
-  row: {
-    minHeight: 64,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderTopWidth: 1,
-    borderTopColor: "#F0EAE1",
-  },
-  infoRow: {
-    minHeight: 64,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderTopWidth: 1,
-    borderTopColor: "#F0EAE1",
-  },
-  infoCopy: { flex: 1, paddingRight: 12 },
-  rowTitle: { color: "#171717", fontWeight: "800" },
-  rowDescription: { color: "#736C62", fontSize: 12, marginTop: 4 },
-  link: { color: "#8A6A3A", fontWeight: "800" },
-  accountEmail: { color: "#736C62", marginBottom: 4 },
-  accountRole: { color: "#736C62", marginBottom: 12 },
-  signOut: {
-    minHeight: 46,
-    borderRadius: 10,
-    backgroundColor: "#171717",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  signOutText: { color: "#FFF", fontWeight: "800" },
-});
+function createStyles(theme: ReturnType<typeof useCustomerTheme>) {
+  return StyleSheet.create({
+    safeArea: { flex: 1, backgroundColor: theme.background },
+    container: { padding: 18, paddingBottom: 48 },
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      minHeight: 48,
+    },
+    back: { minWidth: 64, minHeight: 44, justifyContent: "center" },
+    backText: { color: theme.accent, fontWeight: "800", fontSize: 14 * theme.textScale },
+    spacer: { minWidth: 64 },
+    title: { color: theme.text, fontSize: 22 * theme.textScale, fontWeight: "800" },
+    subtitle: { color: theme.secondaryText, marginBottom: 12, fontSize: 14 * theme.textScale },
+    section: { backgroundColor: theme.surface, borderRadius: 18, padding: 16, marginTop: 14 },
+    sectionTitle: {
+      color: theme.text,
+      fontSize: 17 * theme.textScale,
+      fontWeight: "800",
+      marginBottom: 8,
+    },
+    row: {
+      minHeight: 64,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      borderTopWidth: 1,
+      borderTopColor: theme.border,
+    },
+    infoRow: {
+      minHeight: 64,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      borderTopWidth: 1,
+      borderTopColor: theme.border,
+    },
+    infoCopy: { flex: 1, paddingRight: 12 },
+    rowTitle: { color: theme.text, fontWeight: "800", fontSize: 14 * theme.textScale },
+    rowDescription: { color: theme.secondaryText, fontSize: 12 * theme.textScale, marginTop: 4 },
+    link: { color: theme.accent, fontWeight: "800", fontSize: 14 * theme.textScale },
+    accountEmail: { color: theme.secondaryText, marginBottom: 4, fontSize: 14 * theme.textScale },
+    accountRole: { color: theme.secondaryText, marginBottom: 12, fontSize: 14 * theme.textScale },
+    signOut: {
+      minHeight: 46,
+      borderRadius: 10,
+      backgroundColor: theme.inverseSurface,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    signOutText: { color: theme.inverseText, fontWeight: "800", fontSize: 14 * theme.textScale },
+  });
+}

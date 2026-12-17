@@ -12,7 +12,7 @@ The project demonstrates a complete customer booking journey while laying out th
 
 The current demo supports:
 
-- Browse barbers and studios
+- Browse barbers
 - View a barber profile
 - Select a service
 - Select an available time
@@ -20,11 +20,10 @@ The current demo supports:
 - Submit a booking request
 - View confirmation details
 - Reschedule, cancel, and restore demo bookings
-- View booking-linked conversations
-- Configure appearance and accessibility preferences
-- Preview customer, barber, owner, and admin roles in demo settings
+- View a sample studio conversation
+- Switch between light and dark themes and larger text
 
-The local demo intentionally does not process real payments or use a live booking backend yet.
+With a Supabase project configured, the app adds sign-in, live booking, booking-linked messaging, and a provider workspace (today view, booking decisions, availability) for barber and studio accounts. Neither mode processes payments.
 
 ## Technical Highlights
 
@@ -36,7 +35,7 @@ The local demo intentionally does not process real payments or use a live bookin
 - Accessibility labels and selected/disabled states across the primary flow
 - Vitest contract and domain tests
 - ESLint and TypeScript quality gates
-- Supabase/PostgreSQL schema and a designed transactional booking RPC with an idempotency key; the app currently runs on local state, with the migration documenting the path to production
+- Supabase/PostgreSQL schema and a designed transactional booking RPC with an idempotency key; local demo state is the default, and `EXPO_PUBLIC_DATA_MODE=supabase` switches to the live backend
 - EAS development build configuration for iOS
 
 ## Why it exists
@@ -93,10 +92,10 @@ The Supabase schema is an onboarding scaffold. The seed is catalog-first and saf
 
 In the Supabase Dashboard, open **SQL Editor** and run these scripts in this exact order:
 
-1. `supabase/migrations/0001_initial_schema.sql` through `supabase/migrations/0015_customer_booking_changes.sql`
+1. `supabase/migrations/0001_initial_schema.sql` through `supabase/migrations/0022_reject_past_bookings.sql`
 2. `supabase/seed.sql`
 
-Use the Supabase CLI migration workflow for a linked project: `npx supabase db push`. The migration range currently extends through `0015_customer_booking_changes.sql` and includes auth profile provisioning, provider authorization, messaging, availability management, and customer cancellation/rescheduling. The seed creates two studios and four services immediately. It also contains a guarded provider setup block that does nothing until the matching Auth user exists. On reruns, existing availability slot state is preserved so a booked slot is never reopened by the seed. See [docs/incident-runbook.md](docs/incident-runbook.md) for verification and escalation procedures.
+Use the Supabase CLI migration workflow for a linked project: `npx supabase db push`. The migration range currently extends through `0022_reject_past_bookings.sql` and includes auth profile provisioning, provider authorization, messaging, availability management, and customer cancellation/rescheduling. The seed creates two studios and four services immediately. It also contains a guarded provider setup block that does nothing until the matching Auth user exists. On reruns, existing availability slot state is preserved so a booked slot is never reopened by the seed. See [docs/incident-runbook.md](docs/incident-runbook.md) for verification and escalation procedures.
 
 ### Auth User and Provider Profile
 
@@ -144,9 +143,14 @@ Install the iOS development build on the registered device, then open the projec
 ```powershell
 npm test -- --run
 npm run lint
+npm run format:check
 npx tsc --noEmit
 npx expo export --platform ios --clear
 ```
+
+### Phone tests
+
+The `Phone tests` workflow builds the app and runs the [Maestro](https://maestro.mobile.dev) flows in `.maestro/` on an Android emulator and an iOS simulator for every pull request. They use demo data only. Screenshots are attached to each run.
 
 ## Demo Walkthrough
 
@@ -156,7 +160,7 @@ npx expo export --platform ios --clear
 4. Review and submit the booking request.
 5. Open Bookings to reschedule or cancel.
 6. Open Messages to contact the studio or report a problem.
-7. Open Settings for appearance, accessibility, and internal demo-role previews.
+7. Open Settings for dark mode and larger text.
 
 ## Project Status
 

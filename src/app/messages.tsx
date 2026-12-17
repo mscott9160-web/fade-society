@@ -11,6 +11,7 @@ export default function MessagesScreen() {
   const router = useRouter();
   const { messages, bookings, messageLoading, messageError, refreshMessages } = useAppStore();
   const theme = useCustomerTheme();
+  const styles = createStyles(theme);
   const live = getDataMode() === "supabase";
   const threads = Array.from(
     new Map(messages.map((message) => [message.conversationId, message])).values(),
@@ -48,7 +49,10 @@ export default function MessagesScreen() {
             Need help with a booking?
           </Text>
           <Text
-            style={[styles.supportText, { color: theme.accent, fontSize: 14 * theme.textScale }]}
+            style={[
+              styles.supportText,
+              { color: theme.inverseAccent, fontSize: 14 * theme.textScale },
+            ]}
           >
             Contact Fade Society support
           </Text>
@@ -142,42 +146,65 @@ export default function MessagesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#F5F0EA" },
-  container: { padding: 18 },
-  title: { color: "#171717", fontSize: 32, fontWeight: "800", marginTop: 12 },
-  subtitle: { color: "#736C62", marginTop: 6, marginBottom: 18 },
-  supportCard: { backgroundColor: "#171717", borderRadius: 16, padding: 16, marginBottom: 16 },
-  supportTitle: { color: "#FFF", fontWeight: "800" },
-  supportText: { color: "#D9B778", marginTop: 5, fontWeight: "700" },
-  retry: {
-    alignSelf: "flex-start",
-    backgroundColor: "#171717",
-    borderRadius: 10,
-    minHeight: 44,
-    justifyContent: "center",
-    paddingHorizontal: 14,
-    marginBottom: 14,
-  },
-  retryText: { color: "#FFF", fontWeight: "800" },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FFF",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#E9DED0",
-    padding: 14,
-    marginBottom: 10,
-    minHeight: 72,
-  },
-  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#DAB67A", marginRight: 12 },
-  copy: { flex: 1 },
-  top: { flexDirection: "row", justifyContent: "space-between" },
-  name: { color: "#171717", fontWeight: "800" },
-  context: { marginTop: 4, fontWeight: "700" },
-  unread: { color: "#8A6A3A", fontSize: 10, fontWeight: "800" },
-  preview: { color: "#736C62", marginTop: 5 },
-  empty: { backgroundColor: "#FFF", borderRadius: 16, padding: 18, marginTop: 12 },
-  emptyTitle: { color: "#171717", fontSize: 18, fontWeight: "800" },
-});
+function createStyles(theme: ReturnType<typeof useCustomerTheme>) {
+  return StyleSheet.create({
+    safeArea: { flex: 1, backgroundColor: theme.background },
+    container: { padding: 18 },
+    title: { color: theme.text, fontSize: 32 * theme.textScale, fontWeight: "800", marginTop: 12 },
+    subtitle: {
+      color: theme.secondaryText,
+      marginTop: 6,
+      marginBottom: 18,
+      fontSize: 14 * theme.textScale,
+    },
+    supportCard: {
+      backgroundColor: theme.inverseSurface,
+      borderRadius: 16,
+      padding: 16,
+      marginBottom: 16,
+    },
+    supportTitle: { color: theme.inverseText, fontWeight: "800", fontSize: 14 * theme.textScale },
+    supportText: {
+      color: theme.inverseAccent,
+      marginTop: 5,
+      fontWeight: "700",
+      fontSize: 14 * theme.textScale,
+    },
+    retry: {
+      alignSelf: "flex-start",
+      backgroundColor: theme.inverseSurface,
+      borderRadius: 10,
+      minHeight: 44,
+      justifyContent: "center",
+      paddingHorizontal: 14,
+      marginBottom: 14,
+    },
+    retryText: { color: theme.inverseText, fontWeight: "800", fontSize: 14 * theme.textScale },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: theme.surface,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: theme.border,
+      padding: 14,
+      marginBottom: 10,
+      minHeight: 72,
+    },
+    avatar: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: "#DAB67A",
+      marginRight: 12,
+    },
+    copy: { flex: 1 },
+    top: { flexDirection: "row", justifyContent: "space-between" },
+    name: { color: theme.text, fontWeight: "800", fontSize: 14 * theme.textScale },
+    context: { marginTop: 4, fontWeight: "700" },
+    unread: { color: theme.accent, fontSize: 10 * theme.textScale, fontWeight: "800" },
+    preview: { color: theme.secondaryText, marginTop: 5, fontSize: 14 * theme.textScale },
+    empty: { backgroundColor: theme.surface, borderRadius: 16, padding: 18, marginTop: 12 },
+    emptyTitle: { color: theme.text, fontSize: 18 * theme.textScale, fontWeight: "800" },
+  });
+}

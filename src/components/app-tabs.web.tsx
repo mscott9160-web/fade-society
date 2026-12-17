@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { customerTabs } from "./customer-tabs";
 import { useCustomerTheme } from "@/hooks/use-customer-theme";
 import { useAppStore } from "@/state/app-store";
+import { MaxContentWidth } from "@/constants/theme";
 import stylesWeb from "./app-tabs.web.module.css";
 
 // Web has no native tab bar, so this renders any matched route via Slot
@@ -25,7 +26,9 @@ export default function AppTabs() {
   return (
     <View style={styles.root}>
       <View style={styles.content}>
-        <Slot />
+        <View style={styles.column}>
+          <Slot />
+        </View>
       </View>
       <SafeAreaView
         edges={["bottom"]}
@@ -75,8 +78,17 @@ export default function AppTabs() {
 const styles: any = StyleSheet.create({
   root: { flex: 1, minHeight: "100vh" as any, position: "relative" },
   content: { flex: 1, minHeight: 0, paddingBottom: 72 },
+  column: { flex: 1, width: "100%", maxWidth: MaxContentWidth, alignSelf: "center" },
   tabBar: { position: "absolute", left: 0, right: 0, bottom: 0, borderTopWidth: 1 },
-  tabRow: { paddingHorizontal: 12, paddingVertical: 10, gap: 8 },
+  tabRow: {
+    flexGrow: 1,
+    width: "100%",
+    maxWidth: MaxContentWidth,
+    marginHorizontal: "auto",
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 8,
+  },
   tabButton: { minHeight: 44, paddingHorizontal: 14, justifyContent: "center" },
   tabText: { color: "#736C62", fontWeight: "700" },
 });

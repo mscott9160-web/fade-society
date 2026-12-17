@@ -29,6 +29,7 @@ export default function AppTabs() {
       }));
   return (
     <Tabs
+      backBehavior="history"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: theme.text,
@@ -56,7 +57,6 @@ export default function AppTabs() {
         .map((name) => (
           <Tabs.Screen key={name} name={name} options={{ href: null }} />
         ))}
-      <Tabs.Screen name="calendar" options={{ href: null }} />
       <Tabs.Screen name="explore" options={{ href: null }} />
       <Tabs.Screen name="settings" options={{ href: null }} />
       <Tabs.Screen name="book" options={{ href: null }} />

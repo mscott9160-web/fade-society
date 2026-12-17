@@ -25,6 +25,7 @@ export default function BookingsScreen() {
   } = useAppStore();
   const live = getDataMode() === "supabase";
   const theme = useCustomerTheme();
+  const styles = createStyles(theme);
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [selectedSlot, setSelectedSlot] = useState("");
   const [availableSlots, setAvailableSlots] = useState<string[]>([]);
@@ -355,6 +356,7 @@ function BookingCard({
   onReschedule: () => void;
   onCancel: () => void;
 }) {
+  const styles = createStyles(theme);
   const status = presentBookingStatus(booking.status);
   const canChange = booking.status === "pending" || booking.status === "confirmed";
   return (
@@ -409,86 +411,106 @@ function BookingCard({
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#F5F0EA" },
-  container: { padding: 18, paddingBottom: 48 },
-  title: { color: "#171717", fontSize: 32, fontWeight: "800", marginTop: 12 },
-  subtitle: { color: "#736C62", marginTop: 6, marginBottom: 18 },
-  warning: {
-    color: "#8C4A1D",
-    backgroundColor: "#FCE7D5",
-    padding: 12,
-    borderRadius: 10,
-    marginBottom: 14,
-  },
-  card: {
-    backgroundColor: "#FFF",
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: "#E9DED0",
-    padding: 16,
-    marginBottom: 14,
-  },
-  mutedCard: { opacity: 0.72 },
-  cardTop: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
-  service: { color: "#171717", fontSize: 18, fontWeight: "800" },
-  meta: { color: "#736C62", marginTop: 5 },
-  date: { color: "#171717", fontSize: 16, fontWeight: "800", marginTop: 16 },
-  status: { color: "#1E7A4B", fontSize: 11, fontWeight: "800", textTransform: "uppercase" },
-  sectionTitle: {
-    color: "#171717",
-    fontSize: 18,
-    fontWeight: "800",
-    marginTop: 18,
-    marginBottom: 10,
-  },
-  empty: { padding: 24 },
-  emptyCard: { backgroundColor: "#FFF", borderRadius: 18, padding: 18, marginTop: 18 },
-  actions: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    alignItems: "center",
-    gap: 12,
-    marginTop: 16,
-  },
-  secondaryButton: {
-    minHeight: 44,
-    justifyContent: "center",
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    backgroundColor: "#F1EDE6",
-  },
-  secondaryText: { color: "#171717", fontWeight: "800" },
-  cancelButton: {
-    minHeight: 44,
-    justifyContent: "center",
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    backgroundColor: "#FDECEA",
-  },
-  cancelText: { color: "#B93A2F", fontWeight: "800" },
-  overlay: { flex: 1, justifyContent: "center", padding: 18, backgroundColor: "rgba(0,0,0,.42)" },
-  modal: { backgroundColor: "#FFF", borderRadius: 18, padding: 18 },
-  modalTitle: { color: "#171717", fontSize: 20, fontWeight: "800" },
-  grid: { flexDirection: "row", flexWrap: "wrap", marginTop: 14 },
-  slot: {
-    minHeight: 44,
-    padding: 11,
-    borderRadius: 10,
-    backgroundColor: "#F4F1EA",
-    marginRight: 8,
-    marginBottom: 8,
-  },
-  active: { backgroundColor: "#171717" },
-  slotText: { color: "#171717", fontWeight: "700" },
-  activeText: { color: "#FFF" },
-  confirm: {
-    minHeight: 44,
-    justifyContent: "center",
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    backgroundColor: "#D9B778",
-  },
-  disabled: { opacity: 0.45 },
-  confirmText: { color: "#171717", fontWeight: "800" },
-});
+function createStyles(theme: ReturnType<typeof useCustomerTheme>) {
+  return StyleSheet.create({
+    safeArea: { flex: 1, backgroundColor: theme.background },
+    container: { padding: 18, paddingBottom: 48 },
+    title: { color: theme.text, fontSize: 32 * theme.textScale, fontWeight: "800", marginTop: 12 },
+    subtitle: {
+      color: theme.secondaryText,
+      marginTop: 6,
+      marginBottom: 18,
+      fontSize: 14 * theme.textScale,
+    },
+    warning: {
+      color: "#8C4A1D",
+      backgroundColor: "#FCE7D5",
+      padding: 12,
+      borderRadius: 10,
+      marginBottom: 14,
+      fontSize: 14 * theme.textScale,
+    },
+    card: {
+      backgroundColor: theme.surface,
+      borderRadius: 18,
+      borderWidth: 1,
+      borderColor: theme.border,
+      padding: 16,
+      marginBottom: 14,
+    },
+    mutedCard: { opacity: 0.72 },
+    cardTop: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
+    service: { color: theme.text, fontSize: 18 * theme.textScale, fontWeight: "800" },
+    meta: { color: theme.secondaryText, marginTop: 5, fontSize: 14 * theme.textScale },
+    date: { color: theme.text, fontSize: 16 * theme.textScale, fontWeight: "800", marginTop: 16 },
+    status: {
+      color: "#1E7A4B",
+      fontSize: 11 * theme.textScale,
+      fontWeight: "800",
+      textTransform: "uppercase",
+    },
+    sectionTitle: {
+      color: theme.text,
+      fontSize: 18 * theme.textScale,
+      fontWeight: "800",
+      marginTop: 18,
+      marginBottom: 10,
+    },
+    empty: { padding: 24 },
+    emptyCard: { backgroundColor: theme.surface, borderRadius: 18, padding: 18, marginTop: 18 },
+    actions: {
+      flexDirection: "row",
+      justifyContent: "flex-end",
+      alignItems: "center",
+      gap: 12,
+      marginTop: 16,
+    },
+    secondaryButton: {
+      minHeight: 44,
+      justifyContent: "center",
+      paddingHorizontal: 12,
+      borderRadius: 10,
+      backgroundColor: theme.background,
+    },
+    secondaryText: { color: theme.text, fontWeight: "800", fontSize: 14 * theme.textScale },
+    cancelButton: {
+      minHeight: 44,
+      justifyContent: "center",
+      paddingHorizontal: 12,
+      borderRadius: 10,
+      backgroundColor: "#FDECEA",
+    },
+    cancelText: { color: "#B93A2F", fontWeight: "800", fontSize: 14 * theme.textScale },
+    overlay: { flex: 1, justifyContent: "center", padding: 18, backgroundColor: "rgba(0,0,0,.42)" },
+    modal: {
+      width: "100%",
+      maxWidth: 560,
+      alignSelf: "center",
+      backgroundColor: theme.surface,
+      borderRadius: 18,
+      padding: 18,
+    },
+    modalTitle: { color: theme.text, fontSize: 20 * theme.textScale, fontWeight: "800" },
+    grid: { flexDirection: "row", flexWrap: "wrap", marginTop: 14 },
+    slot: {
+      minHeight: 44,
+      padding: 11,
+      borderRadius: 10,
+      backgroundColor: theme.background,
+      marginRight: 8,
+      marginBottom: 8,
+    },
+    active: { backgroundColor: theme.inverseSurface },
+    slotText: { color: theme.text, fontWeight: "700", fontSize: 14 * theme.textScale },
+    activeText: { color: theme.inverseText },
+    confirm: {
+      minHeight: 44,
+      justifyContent: "center",
+      paddingHorizontal: 14,
+      borderRadius: 10,
+      backgroundColor: "#D9B778",
+    },
+    disabled: { opacity: 0.45 },
+    confirmText: { color: "#171717", fontWeight: "800", fontSize: 14 * theme.textScale },
+  });
+}

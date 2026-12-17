@@ -1,6 +1,7 @@
 import React from "react";
-import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { getDataMode } from "@/data/supabase-client";
 import { barbers as localBarbers, studios as localStudios } from "@/domain/catalog";
 import { BarberCard } from "@/components/barber-card";
@@ -11,6 +12,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const { barbers, studios, catalogLoading, catalogError, refreshCatalog } = useAppStore();
   const theme = useCustomerTheme();
+  const styles = createStyles(theme);
   const live = getDataMode() === "supabase";
   const visibleBarbers = live ? barbers : localBarbers;
   const visibleStudios = live ? studios : localStudios;
@@ -83,27 +85,35 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#F5F0EA" },
-  container: { padding: 20, paddingTop: 4, paddingBottom: 110 },
-  eyebrow: {
-    color: "#8A6A3A",
-    fontWeight: "800",
-    textTransform: "uppercase",
-    letterSpacing: 1,
-    marginTop: 0,
-  },
-  title: { color: "#171717", fontSize: 34, fontWeight: "800", marginTop: 4 },
-  subtitle: { color: "#736C62", fontSize: 16, lineHeight: 23, marginTop: 2 },
-  exploreButton: {
-    minHeight: 48,
-    marginTop: 8,
-    borderRadius: 12,
-    backgroundColor: "#171717",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  exploreText: { color: "#FFF", fontWeight: "800" },
-  list: { gap: 10, marginTop: 8 },
-  bookText: { color: "#8A6A3A", fontWeight: "800" },
-});
+function createStyles(theme: ReturnType<typeof useCustomerTheme>) {
+  return StyleSheet.create({
+    safeArea: { flex: 1, backgroundColor: theme.background },
+    container: { padding: 20, paddingTop: 4, paddingBottom: 110 },
+    eyebrow: {
+      color: theme.accent,
+      fontWeight: "800",
+      textTransform: "uppercase",
+      letterSpacing: 1,
+      marginTop: 0,
+      fontSize: 14 * theme.textScale,
+    },
+    title: { color: theme.text, fontSize: 34 * theme.textScale, fontWeight: "800", marginTop: 4 },
+    subtitle: {
+      color: theme.secondaryText,
+      fontSize: 16 * theme.textScale,
+      lineHeight: 23 * theme.textScale,
+      marginTop: 2,
+    },
+    exploreButton: {
+      minHeight: 48,
+      marginTop: 8,
+      borderRadius: 12,
+      backgroundColor: theme.inverseSurface,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    exploreText: { color: theme.inverseText, fontWeight: "800", fontSize: 14 * theme.textScale },
+    list: { gap: 10, marginTop: 8 },
+    bookText: { color: theme.accent, fontWeight: "800", fontSize: 14 * theme.textScale },
+  });
+}
