@@ -1,5 +1,6 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, useColorScheme } from "react-native";
 
@@ -34,6 +35,7 @@ function ThemedApp({ colorScheme }: { colorScheme: ReturnType<typeof useColorSch
       value={preferences.darkMode || colorScheme === "dark" ? DarkTheme : DefaultTheme}
     >
       <View style={{ flex: 1, backgroundColor: customerTheme.background }}>
+        <StatusBar style={preferences.darkMode ? "light" : "dark"} />
         <DemoStatusBanner />
         <AnimatedSplashOverlay />
         <AppTabs />
@@ -45,6 +47,7 @@ function ThemedApp({ colorScheme }: { colorScheme: ReturnType<typeof useColorSch
   if (authBootstrapState === "loading")
     return (
       <ThemeProvider value={DefaultTheme}>
+        <StatusBar style="dark" />
         <View style={styles.state}>
           <ActivityIndicator accessibilityLabel="Loading account" size="large" color="#8A6A3A" />
           <Text style={styles.stateTitle}>Loading your account</Text>
@@ -54,6 +57,7 @@ function ThemedApp({ colorScheme }: { colorScheme: ReturnType<typeof useColorSch
   if (authBootstrapState === "error")
     return (
       <ThemeProvider value={DefaultTheme}>
+        <StatusBar style="dark" />
         <View style={styles.state}>
           <Text accessibilityRole="alert" style={styles.stateTitle}>
             We could not connect your account.
@@ -75,6 +79,7 @@ function ThemedApp({ colorScheme }: { colorScheme: ReturnType<typeof useColorSch
   if (authBootstrapState === "unauthenticated")
     return (
       <ThemeProvider value={DefaultTheme}>
+        <StatusBar style="dark" />
         <AuthEntryScreen />
       </ThemeProvider>
     );
