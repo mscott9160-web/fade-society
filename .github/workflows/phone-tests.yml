@@ -13,7 +13,7 @@ concurrency:
 
 env:
   MAESTRO_CLI_NO_ANALYTICS: "1"
-  MAESTRO_DRIVER_STARTUP_TIMEOUT: "180000"
+  MAESTRO_DRIVER_STARTUP_TIMEOUT: "600000"
 
 jobs:
   android:
@@ -71,6 +71,12 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm ci
+      # First boot is slow, so let the simulator settle while the app builds.
+      - name: Start simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
       - name: Build app
         run: |
           set -o pipefail
@@ -84,8 +90,6 @@ jobs:
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
       - name: Run flows
         run: |
-          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
-          xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" build/Build/Products/Release-iphonesimulator/*.app
           maestro --device "$UDID" test .maestro --test-output-dir maestro-output
