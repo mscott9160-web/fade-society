@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, useColorScheme } from "react-native";
 
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
+import { AppAlertHost } from "@/components/app-alert";
 import AppTabs from "@/components/app-tabs";
 import { AppStoreProvider, useAppStore } from "@/state/app-store";
 import DemoStatusBanner from "@/components/demo-status-banner";
@@ -36,6 +37,7 @@ function ThemedApp({ colorScheme }: { colorScheme: ReturnType<typeof useColorSch
         <DemoStatusBanner />
         <AnimatedSplashOverlay />
         <AppTabs />
+        <AppAlertHost />
       </View>
     </ThemeProvider>
   );

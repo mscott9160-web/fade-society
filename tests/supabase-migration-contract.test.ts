@@ -157,4 +157,13 @@ describe("Supabase authorization and concurrency migration contracts", () => {
     expect(sql).toContain("member.conversation_id = messages.conversation_id");
     expect(sql).toContain("member.user_id = auth.uid()");
   });
+
+  it("rejects past bookings after replaying an idempotent retry", () => {
+    const sql = migration("0022_reject_past_bookings.sql");
+    expect(sql).toContain("set search_path = public, extensions, pg_temp");
+    expect(sql).toContain("p_starts_at <= now()");
+    expect(sql.indexOf("existing_key.booking_id is not null")).toBeLessThan(
+      sql.indexOf("p_starts_at <= now()"),
+    );
+  });
 });

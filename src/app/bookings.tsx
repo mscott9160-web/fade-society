@@ -1,8 +1,10 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { showAlert } from "@/components/app-alert";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { formatBookingDate, makeSlotDate } from "@/domain/date";
+import { formatBookingDate, makeDemoSlots } from "@/domain/date";
 import { useAppStore } from "@/state/app-store";
+import { isSlotTaken } from "@/state/app-store-core";
 import type { Booking } from "@/domain/models";
 import { getDataMode } from "@/data/supabase-client";
 import { useCustomerTheme } from "@/hooks/use-customer-theme";
@@ -39,10 +41,6 @@ export default function BookingsScreen() {
   );
   const history = bookings.filter(
     (booking) => presentBookingStatus(booking.status).category === "history",
-  );
-  const slots = useMemo(
-    () => [9, 11, 13, 15, 17].flatMap((hour) => [0, 1].map((day) => makeSlotDate(day, hour))),
-    [],
   );
 
   useEffect(() => {
@@ -89,11 +87,15 @@ export default function BookingsScreen() {
     setFeedback(null);
     setActionError(null);
     setSelectedBooking(booking);
-    setSelectedSlot(booking.startsAt);
+    setSelectedSlot("");
+    if (!live)
+      setAvailableSlots(
+        makeDemoSlots().filter((slot) => !isSlotTaken(bookings, booking.barberId, slot)),
+      );
   }
 
   function confirmCancellation(booking: Booking) {
-    Alert.alert(
+    showAlert(
       "Cancel appointment?",
       "Free cancellation is available more than 24 hours before the appointment.",
       [
@@ -117,6 +119,17 @@ export default function BookingsScreen() {
         },
       ],
     );
+  }
+
+  function restore(booking: Booking) {
+    setFeedback(null);
+    setActionError(null);
+    try {
+      restoreBooking(booking.id);
+      setFeedback("Your request was sent again. The studio needs to confirm it.");
+    } catch (error) {
+      setActionError(getErrorMessage(error, "This booking could not be restored."));
+    }
   }
 
   async function saveReschedule() {
@@ -196,7 +209,6 @@ export default function BookingsScreen() {
           <BookingCard
             key={booking.id}
             booking={booking}
-            live={live}
             theme={theme}
             submitting={submitting}
             onReschedule={() => openReschedule(booking)}
@@ -210,7 +222,6 @@ export default function BookingsScreen() {
           <BookingCard
             key={booking.id}
             booking={booking}
-            live={live}
             theme={theme}
             submitting={submitting}
             onReschedule={() => openReschedule(booking)}
@@ -248,7 +259,7 @@ export default function BookingsScreen() {
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={`Restore ${booking.serviceName}`}
-                      onPress={() => restoreBooking(booking.id)}
+                      onPress={() => restore(booking)}
                       style={styles.secondaryButton}
                     >
                       <Text style={styles.secondaryText}>Restore booking</Text>
@@ -278,11 +289,11 @@ export default function BookingsScreen() {
                 {availabilityError}
               </Text>
             )}
-            {!availabilityLoading && !availabilityError && availableSlots.length === 0 && live && (
-              <Text style={styles.meta}>No available times in the next 14 days.</Text>
+            {!availabilityLoading && !availabilityError && availableSlots.length === 0 && (
+              <Text style={styles.meta}>No other times are available right now.</Text>
             )}
             <View style={styles.grid}>
-              {(live ? availableSlots : slots).map((slot) => (
+              {availableSlots.map((slot) => (
                 <Pressable
                   key={slot}
                   accessibilityRole="button"
@@ -291,7 +302,9 @@ export default function BookingsScreen() {
                   onPress={() => setSelectedSlot(slot)}
                   style={[styles.slot, selectedSlot === slot && styles.active]}
                 >
-                  <Text style={styles.slotText}>{formatBookingDate(slot)}</Text>
+                  <Text style={[styles.slotText, selectedSlot === slot && styles.activeText]}>
+                    {formatBookingDate(slot)}
+                  </Text>
                 </Pressable>
               ))}
             </View>
@@ -331,21 +344,19 @@ export default function BookingsScreen() {
 
 function BookingCard({
   booking,
-  live,
   theme,
   submitting,
   onReschedule,
   onCancel,
 }: {
   booking: Booking;
-  live: boolean;
   theme: ReturnType<typeof useCustomerTheme>;
   submitting: boolean;
   onReschedule: () => void;
   onCancel: () => void;
 }) {
   const status = presentBookingStatus(booking.status);
-  const canChangeLive = booking.status === "pending" || booking.status === "confirmed";
+  const canChange = booking.status === "pending" || booking.status === "confirmed";
   return (
     <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
       <View style={styles.cardTop}>
@@ -372,7 +383,7 @@ function BookingCard({
       <Text style={{ color: theme.accent, fontSize: 12, marginTop: 10 }}>
         {booking.cancellationPolicy}
       </Text>
-      {live && canChangeLive && (
+      {canChange && (
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
@@ -387,26 +398,6 @@ function BookingCard({
             accessibilityRole="button"
             accessibilityLabel={`Cancel ${booking.serviceName}`}
             disabled={submitting}
-            onPress={onCancel}
-            style={styles.cancelButton}
-          >
-            <Text style={styles.cancelText}>Cancel</Text>
-          </Pressable>
-        </View>
-      )}
-      {!live && (
-        <View style={styles.actions}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Reschedule ${booking.serviceName}`}
-            onPress={onReschedule}
-            style={styles.secondaryButton}
-          >
-            <Text style={styles.secondaryText}>Reschedule</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Cancel ${booking.serviceName}`}
             onPress={onCancel}
             style={styles.cancelButton}
           >
@@ -490,6 +481,7 @@ const styles = StyleSheet.create({
   },
   active: { backgroundColor: "#171717" },
   slotText: { color: "#171717", fontWeight: "700" },
+  activeText: { color: "#FFF" },
   confirm: {
     minHeight: 44,
     justifyContent: "center",

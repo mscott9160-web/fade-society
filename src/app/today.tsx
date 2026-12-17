@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { showAlert } from "@/components/app-alert";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { formatBookingDate, getLocalDateKey, getRelativeDateLabel } from "@/domain/date";
@@ -258,7 +259,7 @@ function BookingCard({
   const isPending = booking.status === "pending";
   const isConfirmed = booking.status === "confirmed";
   function confirmNoShow() {
-    Alert.alert(
+    showAlert(
       "Mark appointment no-show?",
       "Confirm the customer has been absent for your studio grace period before marking no-show.",
       [

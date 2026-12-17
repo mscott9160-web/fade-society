@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { showAlert } from "@/components/app-alert";
 import DateTimePicker, { type DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -129,7 +130,7 @@ export default function AvailabilityScreen() {
   }
 
   function confirmRemove(slot: ProviderAvailabilitySlot) {
-    Alert.alert(
+    showAlert(
       "Remove availability?",
       `${formatDate(new Date(slot.startsAt))}, ${formatTime(new Date(slot.startsAt))} to ${formatTime(new Date(slot.endsAt))}`,
       [

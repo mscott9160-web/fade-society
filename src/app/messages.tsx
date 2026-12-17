@@ -1,5 +1,6 @@
 import React from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { showAlert } from "@/components/app-alert";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAppStore } from "@/state/app-store";
@@ -31,7 +32,7 @@ export default function MessagesScreen() {
           accessibilityLabel="Contact Fade Society support"
           accessibilityHint="Opens support contact details"
           onPress={() =>
-            Alert.alert(
+            showAlert(
               "Fade Society support",
               "For this demo, contact support at support@fadesociety.example.",
             )

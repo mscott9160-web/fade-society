@@ -28,6 +28,7 @@ import {
   appendMessage,
   defaultPreferences,
   markMessagesRead,
+  restoreBooking,
   seedBookings,
   seedMessages,
   updateBookingStatus,
@@ -531,7 +532,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       },
       rescheduleBooking: async (id, startsAt) => {
         if (getDataMode() === "local") {
-          setBookings((current) => updateBookingTime(current, id, startsAt));
+          setBookings(updateBookingTime(bookings, id, startsAt));
           return;
         }
         if (!currentUser) throw new Error("Sign in to reschedule an appointment");
@@ -552,8 +553,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         setBookings((current) => [...current.filter((item) => item.id !== booking.id), booking]);
       },
       restoreBooking: (id) => {
-        if (getDataMode() === "local")
-          setBookings((current) => updateBookingStatus(current, id, "confirmed"));
+        if (getDataMode() === "local") setBookings(restoreBooking(bookings, id));
       },
       completeBooking: (id) => {
         if (getDataMode() === "local")

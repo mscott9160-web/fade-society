@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { showAlert } from "@/components/app-alert";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAppStore } from "@/state/app-store";
@@ -84,7 +85,7 @@ export default function SettingsScreen() {
             accessibilityRole="button"
             accessibilityLabel="VoiceOver instructions"
             onPress={() =>
-              Alert.alert(
+              showAlert(
                 "VoiceOver is controlled by iOS",
                 "Open iPhone Settings > Accessibility > VoiceOver to turn VoiceOver on or off. Fade Society provides labels and hints for supported controls.",
               )

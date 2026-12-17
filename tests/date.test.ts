@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { getLocalDateKey, getRelativeDateLabel, groupBookingTimes } from "../src/domain/date";
+import {
+  getLocalDateKey,
+  getRelativeDateLabel,
+  groupBookingTimes,
+  makeDemoSlots,
+} from "../src/domain/date";
 
 describe("groupBookingTimes", () => {
   it("groups and orders supplied timestamps", () => {
@@ -33,5 +38,14 @@ describe("provider schedule dates", () => {
     expect(getLocalDateKey(new Date(2026, 7, 24, 9))).toBe("2026-7-24");
     expect(getRelativeDateLabel(new Date(2026, 7, 24, 9), now)).toBe("Today");
     expect(getRelativeDateLabel(new Date(2026, 7, 25, 9), now)).toBe("Tomorrow");
+  });
+});
+
+describe("demo slots", () => {
+  it("offers only future times across today and tomorrow", () => {
+    const hours = (now: Date) => makeDemoSlots(now).map((slot) => new Date(slot).getHours());
+    expect(hours(new Date(2026, 7, 24, 8))).toEqual([9, 11, 13, 15, 17, 9, 11, 13, 15, 17]);
+    expect(hours(new Date(2026, 7, 24, 13, 0))).toEqual([15, 17, 9, 11, 13, 15, 17]);
+    expect(hours(new Date(2026, 7, 24, 18))).toEqual([9, 11, 13, 15, 17]);
   });
 });

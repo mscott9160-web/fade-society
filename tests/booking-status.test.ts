@@ -54,6 +54,7 @@ describe("local booking status transitions", () => {
     ["failed", "confirmed"],
     ["completed", "cancelled"],
     ["no_show", "confirmed"],
+    ["cancelled", "confirmed"],
   ] as const)("rejects %s -> %s", (from, to) => {
     const result = updateBookingStatus([{ ...booking, status: from }], booking.id, to);
     expect(result[0].status).toBe(from);
@@ -66,7 +67,6 @@ describe("local booking status transitions", () => {
     ["confirmed", "completed"],
     ["confirmed", "no_show"],
     ["confirmed", "cancelled"],
-    ["cancelled", "confirmed"],
   ] as const)("allows %s -> %s", (from, to) => {
     const result = updateBookingStatus([{ ...booking, status: from }], booking.id, to);
     expect(result[0].status).toBe(to);

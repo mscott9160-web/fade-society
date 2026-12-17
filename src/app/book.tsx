@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getBarberProfile, services as localServices } from "@/domain/catalog";
-import { formatBookingDate, groupBookingTimes, makeSlotDate } from "@/domain/date";
+import { formatBookingDate, groupBookingTimes, makeDemoSlots } from "@/domain/date";
 import { useAppStore } from "@/state/app-store";
+import { isSlotTaken } from "@/state/app-store-core";
 import type { Service } from "@/domain/models";
 import { getDataMode } from "@/data/supabase-client";
 import { useCustomerTheme } from "@/hooks/use-customer-theme";
@@ -26,6 +27,12 @@ function getErrorMessage(error: unknown): string {
 
 export default function BookScreen() {
   const { barberId } = useLocalSearchParams<{ barberId?: string }>();
+  // Native tabs keep this screen mounted. Remounting per visit and barber drops the
+  // previous service, time, and idempotency key, and reloads the available times.
+  return useIsFocused() ? <BookingFlow key={barberId} barberId={barberId} /> : null;
+}
+
+function BookingFlow({ barberId }: { barberId?: string }) {
   const router = useRouter();
   const theme = useCustomerTheme();
   const styles = createStyles(theme);
@@ -55,21 +62,13 @@ export default function BookScreen() {
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [selectedTime, setSelectedTime] = useState("");
   const [availableServices, setAvailableServices] = useState<Service[]>(live ? [] : localServices);
-  const [times, setTimes] = useState<string[]>(
-    live ? [] : [9, 11, 13, 15, 17].flatMap((hour) => [0, 1].map((day) => makeSlotDate(day, hour))),
-  );
+  const [times, setTimes] = useState<string[]>(() => (live ? [] : makeDemoSlots()));
   const [loading, setLoading] = useState(live);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [idempotencyKey] = useState(
     () => `booking-${Date.now()}-${Math.random().toString(36).slice(2)}`,
   );
-  const reserved = new Set(
-    bookings
-      .filter((booking) => booking.barberId === barberId && booking.status !== "cancelled")
-      .map((booking) => booking.startsAt),
-  );
-
   useEffect(() => {
     if (!live || !barberId) return;
     let active = true;
@@ -189,7 +188,7 @@ export default function BookScreen() {
 
         {catalogLoading || loading ? (
           <Text style={styles.copy}>Loading live services and availability...</Text>
-        ) : error || catalogError ? (
+        ) : (error && step !== "review") || catalogError ? (
           <Text accessibilityRole="alert" style={styles.copy}>
             {error ?? catalogError}
           </Text>
@@ -236,7 +235,7 @@ export default function BookScreen() {
                   <Text style={styles.meta}>{group.label}</Text>
                   <View style={styles.grid}>
                     {group.times.map(({ value, label }) => {
-                      const taken = !live && reserved.has(value);
+                      const taken = !live && isSlotTaken(bookings, currentProfile.barber.id, value);
                       return (
                         <Pressable
                           key={value}
@@ -290,9 +289,10 @@ export default function BookScreen() {
             <Pressable
               accessibilityRole="button"
               disabled={confirming}
-              onPress={() =>
-                setStep(step === "review" ? "time" : step === "time" ? "profile" : "profile")
-              }
+              onPress={() => {
+                setError(null);
+                setStep(step === "review" ? "time" : "profile");
+              }}
               style={styles.secondary}
             >
               <Text style={styles.secondaryText}>Back</Text>

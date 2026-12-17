@@ -64,9 +64,13 @@ export function groupBookingTimes(startsAtValues: string[]): DateTimeGroup[] {
   return Array.from(groups.values());
 }
 
-export function makeSlotDate(dayOffset: number, hour: number) {
-  const date = new Date();
-  date.setDate(date.getDate() + dayOffset);
-  date.setHours(hour, 0, 0, 0);
-  return date.toISOString();
+export function makeDemoSlots(now = new Date()): string[] {
+  return [0, 1]
+    .flatMap((day) =>
+      [9, 11, 13, 15, 17].map(
+        (hour) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + day, hour),
+      ),
+    )
+    .filter((slot) => slot > now)
+    .map((slot) => slot.toISOString());
 }

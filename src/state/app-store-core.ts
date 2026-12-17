@@ -7,6 +7,13 @@ import type {
   UserPreferences,
 } from "@/domain/models";
 
+function seedStartsAt() {
+  const date = new Date();
+  date.setDate(date.getDate() + 3);
+  date.setHours(10, 30, 0, 0);
+  return date.toISOString();
+}
+
 export const seedBookings: Booking[] = [
   {
     id: "seed-1",
@@ -17,10 +24,10 @@ export const seedBookings: Booking[] = [
     barberName: "Marcus J.",
     studioId: "northline-studio",
     studioName: "Northline Studio",
-    startsAt: "2026-08-18T10:30:00.000Z",
+    startsAt: seedStartsAt(),
     confirmationCode: "FS-DEMO01",
     status: "confirmed",
-    price: 40,
+    price: 28,
     cancellationPolicy: "Free cancellation up to 24 hours before your appointment.",
   },
 ];
@@ -117,18 +124,50 @@ export function markMessagesRead(messages: Message[], conversationId: string): M
   );
 }
 
+export function isSlotTaken(
+  bookings: Booking[],
+  barberId: string,
+  startsAt: string,
+  exceptId?: string,
+): boolean {
+  const time = new Date(startsAt).getTime();
+  return bookings.some(
+    (booking) =>
+      booking.id !== exceptId &&
+      booking.barberId === barberId &&
+      (booking.status === "pending" || booking.status === "confirmed") &&
+      new Date(booking.startsAt).getTime() === time,
+  );
+}
+
+function assertSlotOpen(
+  bookings: Booking[],
+  barberId: string,
+  startsAt: string,
+  now: Date,
+  exceptId?: string,
+) {
+  // Negated so an unparseable date (NaN) is rejected too.
+  if (!(new Date(startsAt).getTime() > now.getTime()))
+    throw new Error("Choose an appointment time in the future.");
+  if (isSlotTaken(bookings, barberId, startsAt, exceptId))
+    throw new Error("That time is already booked. Please choose another time.");
+}
+
 export function addBooking(
   bookings: Booking[],
   booking: Omit<Booking, "id" | "status" | "confirmationCode" | "cancellationPolicy"> &
     Partial<Pick<Booking, "cancellationPolicy">>,
+  now = new Date(),
 ): Booking[] {
-  const confirmationCode = `FS-${Date.now().toString(36).slice(-6).toUpperCase()}`;
+  assertSlotOpen(bookings, booking.barberId, booking.startsAt, now);
+  const suffix = Math.random().toString(36).slice(2, 10).padEnd(8, "0");
   return [
     ...bookings,
     {
       ...booking,
-      id: `booking-${Date.now()}`,
-      confirmationCode,
+      id: `booking-${Date.now()}-${suffix}`,
+      confirmationCode: `FS-${suffix.toUpperCase()}`,
       status: "pending",
       cancellationPolicy:
         booking.cancellationPolicy || "Free cancellation up to 24 hours before your appointment.",
@@ -146,12 +185,31 @@ export function updateBookingStatus(
     const allowed =
       (booking.status === "pending" &&
         ["confirmed", "cancelled", "declined", "failed"].includes(status)) ||
-      (booking.status === "confirmed" && ["completed", "no_show", "cancelled"].includes(status)) ||
-      (booking.status === "cancelled" && status === "confirmed");
+      (booking.status === "confirmed" && ["completed", "no_show", "cancelled"].includes(status));
     return allowed ? { ...booking, status } : booking;
   });
 }
 
-export function updateBookingTime(bookings: Booking[], id: string, startsAt: string): Booking[] {
-  return bookings.map((booking) => (booking.id === id ? { ...booking, startsAt } : booking));
+export function updateBookingTime(
+  bookings: Booking[],
+  id: string,
+  startsAt: string,
+  now = new Date(),
+): Booking[] {
+  return bookings.map((booking) => {
+    if (booking.id !== id) return booking;
+    if (booking.status !== "pending" && booking.status !== "confirmed")
+      throw new Error("Only pending or confirmed bookings can be rescheduled.");
+    assertSlotOpen(bookings, booking.barberId, startsAt, now, id);
+    return { ...booking, startsAt };
+  });
+}
+
+// Restoring is a new request: the studio has to confirm it again.
+export function restoreBooking(bookings: Booking[], id: string, now = new Date()): Booking[] {
+  return bookings.map((booking) => {
+    if (booking.id !== id || booking.status !== "cancelled") return booking;
+    assertSlotOpen(bookings, booking.barberId, booking.startsAt, now, id);
+    return { ...booking, status: "pending" };
+  });
 }

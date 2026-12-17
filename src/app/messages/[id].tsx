@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { showAlert } from "@/components/app-alert";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAppStore } from "@/state/app-store";
@@ -78,7 +79,7 @@ export default function ConversationScreen() {
             accessibilityRole="button"
             accessibilityLabel="Report a problem"
             onPress={() =>
-              Alert.alert(
+              showAlert(
                 "Report a problem",
                 "Support will review this conversation in the production version.",
               )
