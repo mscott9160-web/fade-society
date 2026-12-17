@@ -3,11 +3,25 @@ import type {
   Barber,
   Booking,
   Message,
+  ProviderAvailabilitySlot,
   Role,
   Service,
   Studio,
   User,
 } from "@/domain/models";
+
+export type AuthCredentials = {
+  email: string;
+  password: string;
+  displayName?: string;
+};
+
+export type AuthStateListener = (user: User | null, error?: Error) => void;
+
+export type AuthResult = {
+  user: User | null;
+  requiresEmailConfirmation: boolean;
+};
 
 export type CreateBookingInput = {
   serviceId: string;
@@ -17,7 +31,15 @@ export type CreateBookingInput = {
 
 export type BookingRepository = {
   listMine: (userId: string) => Promise<Booking[]>;
+  listForProvider: (userId: string) => Promise<Booking[]>;
+  getById?: (userId: string, bookingId: string) => Promise<Booking>;
+  getForProvider?: (userId: string, bookingId: string) => Promise<Booking>;
   create: (userId: string, input: CreateBookingInput, idempotencyKey: string) => Promise<Booking>;
+  updateStatus: (
+    userId: string,
+    bookingId: string,
+    status: "confirmed" | "declined" | "completed" | "no_show",
+  ) => Promise<Booking>;
   reschedule: (userId: string, bookingId: string, startsAt: string) => Promise<Booking>;
   cancel: (userId: string, bookingId: string) => Promise<Booking>;
 };
@@ -29,19 +51,38 @@ export type CatalogRepository = {
   listAvailability: (barberId: string, from: string, to: string) => Promise<AvailabilitySlot[]>;
 };
 
+export type AvailabilityRepository = {
+  listProviderSlots: (
+    userId: string,
+    barberId: string,
+    from: string,
+    to: string,
+  ) => Promise<ProviderAvailabilitySlot[]>;
+  addProviderSlot: (
+    userId: string,
+    barberId: string,
+    startsAt: string,
+    endsAt: string,
+  ) => Promise<ProviderAvailabilitySlot>;
+  removeProviderSlot: (userId: string, slotId: string) => Promise<ProviderAvailabilitySlot>;
+};
+
 export type MessageRepository = {
   listThreads: (userId: string) => Promise<Message[]>;
   send: (
     userId: string,
-    participantId: string,
+    conversationId: string,
     body: string,
     idempotencyKey: string,
   ) => Promise<Message>;
-  markRead: (userId: string, participantId: string) => Promise<void>;
+  markRead: (userId: string, conversationId: string) => Promise<void>;
 };
 
 export type SessionRepository = {
   getCurrentUser: () => Promise<User | null>;
+  subscribeToAuthState: (listener: AuthStateListener) => () => void;
+  signIn: (credentials: AuthCredentials) => Promise<AuthResult>;
+  signUp: (credentials: AuthCredentials) => Promise<AuthResult>;
   signOut: () => Promise<void>;
   updateRoleForDemo: (role: Role) => Promise<User>;
 };

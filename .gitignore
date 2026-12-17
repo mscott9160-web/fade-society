@@ -31,7 +31,11 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
 .env*.local
+
+# Supabase CLI local metadata
+supabase/.temp/
 
 # typescript
 *.tsbuildinfo

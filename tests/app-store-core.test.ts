@@ -41,4 +41,10 @@ describe("booking store core", () => {
       preferences: { darkMode: false, largeText: false, accessibilityHints: true },
     });
   });
+
+  it("persists a no-show booking status", () => {
+    const booking = { ...seedBookings[0], status: "no_show" };
+    const state = validatePersistedState({ version: 1, role: "customer", bookings: [booking] });
+    expect(state?.bookings[0].status).toBe("no_show");
+  });
 });

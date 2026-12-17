@@ -1,6 +1,6 @@
 export type Role = "customer" | "barber" | "owner" | "admin";
 export type BookingStatus =
-  "pending" | "confirmed" | "declined" | "failed" | "cancelled" | "completed";
+  "pending" | "confirmed" | "declined" | "failed" | "cancelled" | "completed" | "no_show";
 
 export type User = {
   id: string;
@@ -38,8 +38,11 @@ export type AvailabilitySlot = {
   available: boolean;
 };
 
+export type ProviderAvailabilitySlot = AvailabilitySlot & { endsAt: string };
+
 export type Booking = {
   id: string;
+  customerName?: string;
   serviceId: string;
   serviceName: string;
   barberId: string;
@@ -55,6 +58,7 @@ export type Booking = {
 
 export type Message = {
   id: string;
+  conversationId: string;
   bookingId?: string;
   participantId: string;
   participantName: string;

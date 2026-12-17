@@ -10,6 +10,7 @@ import type {
 export const seedBookings: Booking[] = [
   {
     id: "seed-1",
+    customerName: "Jordan Lee",
     serviceId: "classic-taper",
     serviceName: "Classic taper",
     barberId: "marcus-j",
@@ -27,6 +28,7 @@ export const seedBookings: Booking[] = [
 export const seedMessages: Message[] = [
   {
     id: "message-1",
+    conversationId: "conversation-1",
     participantId: "marcus-j",
     participantName: "Marcus J.",
     body: "Your appointment request is ready to review.",
@@ -52,7 +54,8 @@ export function isBookingStatus(value: unknown): value is BookingStatus {
     value === "declined" ||
     value === "failed" ||
     value === "cancelled" ||
-    value === "completed"
+    value === "completed" ||
+    value === "no_show"
   );
 }
 
@@ -84,6 +87,7 @@ export function validatePersistedState(value: unknown): PersistedState | null {
       Boolean(message) &&
       typeof message === "object" &&
       typeof message.id === "string" &&
+      typeof message.conversationId === "string" &&
       typeof message.participantId === "string" &&
       typeof message.participantName === "string" &&
       typeof message.body === "string" &&
@@ -107,9 +111,9 @@ export function appendMessage(
   ];
 }
 
-export function markMessagesRead(messages: Message[], participantId: string): Message[] {
+export function markMessagesRead(messages: Message[], conversationId: string): Message[] {
   return messages.map((message) =>
-    message.participantId === participantId ? { ...message, unread: false } : message,
+    message.conversationId === conversationId ? { ...message, unread: false } : message,
   );
 }
 
@@ -142,7 +146,7 @@ export function updateBookingStatus(
     const allowed =
       (booking.status === "pending" &&
         ["confirmed", "cancelled", "declined", "failed"].includes(status)) ||
-      (booking.status === "confirmed" && ["completed", "cancelled"].includes(status)) ||
+      (booking.status === "confirmed" && ["completed", "no_show", "cancelled"].includes(status)) ||
       (booking.status === "cancelled" && status === "confirmed");
     return allowed ? { ...booking, status } : booking;
   });
