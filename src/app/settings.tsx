@@ -1,11 +1,29 @@
 import React, { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { showAlert } from "@/components/app-alert";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAppStore } from "@/state/app-store";
 import { useCustomerTheme } from "@/hooks/use-customer-theme";
 import { getDataMode } from "@/data/supabase-client";
+
+const screenReader = Platform.select({
+  ios: {
+    name: "VoiceOver",
+    where: "your iPhone settings",
+    steps: "Open Settings > Accessibility > VoiceOver to turn it on or off.",
+  },
+  android: {
+    name: "TalkBack",
+    where: "your Android settings",
+    steps: "Open Settings > Accessibility > TalkBack to turn it on or off.",
+  },
+  default: {
+    name: "Screen reader",
+    where: "your device settings",
+    steps: "Open your device's accessibility settings to turn it on or off.",
+  },
+});
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -77,20 +95,18 @@ export default function SettingsScreen() {
           </Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="VoiceOver instructions"
+            accessibilityLabel={`${screenReader.name} instructions`}
             onPress={() =>
               showAlert(
-                "VoiceOver is controlled by iOS",
-                "Open iPhone Settings > Accessibility > VoiceOver to turn VoiceOver on or off. Fade Society provides labels and hints for supported controls.",
+                `${screenReader.name} is controlled by ${screenReader.where}`,
+                `${screenReader.steps} Fade Society provides labels and hints for supported controls.`,
               )
             }
             style={styles.infoRow}
           >
             <View style={styles.infoCopy}>
-              <Text style={styles.rowTitle}>VoiceOver</Text>
-              <Text style={styles.rowDescription}>
-                VoiceOver is controlled by your iPhone settings.
-              </Text>
+              <Text style={styles.rowTitle}>{screenReader.name}</Text>
+              <Text style={styles.rowDescription}>Controlled by {screenReader.where}.</Text>
             </View>
             <Text style={styles.link}>Instructions</Text>
           </Pressable>

@@ -150,7 +150,7 @@ npx expo export --platform ios --clear
 
 ### Phone tests
 
-The `Phone tests` workflow builds the app and runs the [Maestro](https://maestro.mobile.dev) flows in `.maestro/` on an Android emulator and an iOS simulator for every pull request. They use demo data only. Screenshots are attached to each run.
+The `Phone tests` workflow builds the app and runs the [Maestro](https://maestro.mobile.dev) flows in `.maestro/` on an Android emulator and an iOS simulator for every pull request. They use demo data only. Screenshots are attached to each run. Known issues and fixes are in [docs/phone-testing-log.md](docs/phone-testing-log.md).
 
 ## Demo Walkthrough
 
