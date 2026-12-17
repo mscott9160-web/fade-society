@@ -30,4 +30,25 @@ describe("customer theme tokens", () => {
       neutral: "#D0C8C2",
     });
   });
+
+  it("keeps text on inverse cards readable (WCAG AA)", () => {
+    const luminance = (hex: string) => {
+      const full = hex.length === 4 ? hex.replace(/[^#]/g, "$&$&") : hex;
+      const [r, g, b] = [1, 3, 5]
+        .map((index) => parseInt(full.slice(index, index + 2), 16) / 255)
+        .map((channel) =>
+          channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
+        );
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    for (const darkMode of [false, true]) {
+      const theme = getCustomerThemeTokens({ darkMode, largeText: false });
+      for (const color of [theme.inverseText, theme.inverseAccent]) {
+        const [low, high] = [luminance(color), luminance(theme.inverseSurface)].sort(
+          (a, b) => a - b,
+        );
+        expect((high + 0.05) / (low + 0.05)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
 });

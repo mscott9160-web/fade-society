@@ -358,7 +358,7 @@ function createStyles(theme: ReturnType<typeof useCustomerTheme>) {
     },
     conversationTitle: { color: theme.inverseText, fontSize: scaled(16), fontWeight: "800" },
     conversationText: {
-      color: theme.accent,
+      color: theme.inverseAccent,
       fontSize: scaled(14),
       fontWeight: "700",
       marginTop: 5,

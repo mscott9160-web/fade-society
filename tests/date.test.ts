@@ -4,6 +4,8 @@ import {
   getRelativeDateLabel,
   groupBookingTimes,
   makeDemoSlots,
+  parseInputValue,
+  toInputValue,
 } from "../src/domain/date";
 
 describe("groupBookingTimes", () => {
@@ -47,5 +49,21 @@ describe("demo slots", () => {
     expect(hours(new Date(2026, 7, 24, 8))).toEqual([9, 11, 13, 15, 17, 9, 11, 13, 15, 17]);
     expect(hours(new Date(2026, 7, 24, 13, 0))).toEqual([15, 17, 9, 11, 13, 15, 17]);
     expect(hours(new Date(2026, 7, 24, 18))).toEqual([9, 11, 13, 15, 17]);
+  });
+});
+
+describe("web date and time inputs", () => {
+  const base = new Date(2026, 0, 31, 14, 5);
+
+  it("round-trips local dates and times", () => {
+    expect(toInputValue(base, "date")).toBe("2026-01-31");
+    expect(toInputValue(base, "time")).toBe("14:05");
+    expect(parseInputValue("2026-02-03", "date", base)).toEqual(new Date(2026, 1, 3, 14, 5));
+    expect(parseInputValue("09:30", "time", base)).toEqual(new Date(2026, 0, 31, 9, 30));
+  });
+
+  it("ignores cleared inputs", () => {
+    expect(parseInputValue("", "date", base)).toBeNull();
+    expect(parseInputValue("", "time", base)).toBeNull();
   });
 });

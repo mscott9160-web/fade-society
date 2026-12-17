@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { showAlert } from "@/components/app-alert";
-import DateTimePicker, { type DateTimePickerEvent } from "@react-native-community/datetimepicker";
+import { DateTimeField } from "@/components/date-time-field";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAppStore } from "@/state/app-store";
@@ -45,7 +45,6 @@ export default function AvailabilityScreen() {
   const [date, setDate] = useState(new Date());
   const [startTime, setStartTime] = useState(new Date());
   const [endTime, setEndTime] = useState(() => new Date(Date.now() + 60 * 60 * 1000));
-  const [picker, setPicker] = useState<"date" | "start" | "end" | null>(null);
   const [slots, setSlots] = useState<ProviderAvailabilitySlot[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -86,15 +85,6 @@ export default function AvailabilityScreen() {
     }, 0);
     return () => clearTimeout(timer);
   }, [loadSlots]);
-
-  function onPickerChange(event: DateTimePickerEvent, value?: Date) {
-    const currentPicker = picker;
-    setPicker(null);
-    if (event.type === "dismissed" || !value) return;
-    if (currentPicker === "date") setDate(value);
-    if (currentPicker === "start") setStartTime(value);
-    if (currentPicker === "end") setEndTime(value);
-  }
 
   async function addSlot() {
     setError(null);
@@ -178,17 +168,6 @@ export default function AvailabilityScreen() {
     (result[key] ??= []).push(slot);
     return result;
   }, {});
-  const pickerButton = (label: string, value: string, kind: "date" | "start" | "end") => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={() => setPicker(kind)}
-      style={styles.input}
-    >
-      <Text style={styles.inputText}>{value}</Text>
-    </Pressable>
-  );
-
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.container}>
@@ -253,17 +232,33 @@ export default function AvailabilityScreen() {
         )}
         <View style={styles.form}>
           <Text style={styles.sectionTitle}>Add a future slot</Text>
-          {pickerButton("Slot date", formatDate(date), "date")}
-          {pickerButton("Slot start time", formatTime(startTime), "start")}
-          {pickerButton("Slot end time", formatTime(endTime), "end")}
-          {picker && (
-            <DateTimePicker
-              accessibilityLabel="Availability picker"
-              value={picker === "date" ? date : picker === "start" ? startTime : endTime}
-              mode={picker === "date" ? "date" : "time"}
-              onChange={onPickerChange}
-            />
-          )}
+          <DateTimeField
+            label="Slot date"
+            mode="date"
+            value={date}
+            displayValue={formatDate(date)}
+            onChange={setDate}
+            style={styles.input}
+            textStyle={styles.inputText}
+          />
+          <DateTimeField
+            label="Slot start time"
+            mode="time"
+            value={startTime}
+            displayValue={formatTime(startTime)}
+            onChange={setStartTime}
+            style={styles.input}
+            textStyle={styles.inputText}
+          />
+          <DateTimeField
+            label="Slot end time"
+            mode="time"
+            value={endTime}
+            displayValue={formatTime(endTime)}
+            onChange={setEndTime}
+            style={styles.input}
+            textStyle={styles.inputText}
+          />
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ disabled: submitting, busy: submitting }}
