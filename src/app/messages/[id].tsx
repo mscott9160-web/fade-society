@@ -1,29 +1,64 @@
-import React, { useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { showAlert } from "@/components/app-alert";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAppStore } from "@/state/app-store";
+import { useCustomerTheme } from "@/hooks/use-customer-theme";
+import { getErrorMessage } from "@/domain/error";
 
 export default function ConversationScreen() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, conversationId, bookingId } = useLocalSearchParams<{
+    id?: string;
+    conversationId?: string;
+    bookingId?: string;
+  }>();
   const router = useRouter();
-  const { messages, sendMessage, markMessagesRead } = useAppStore();
+  const { messages, bookings, messageLoading, messageError, sendMessage, markMessagesRead } =
+    useAppStore();
+  const theme = useCustomerTheme();
   const [draft, setDraft] = useState("");
-  const thread = messages.filter((message) => message.participantId === id);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const sendAttemptKey = useRef<string | null>(null);
+  const thread = messages.filter((message) => message.conversationId === conversationId);
   const participant = thread[0]?.participantName || "Studio";
-  React.useEffect(() => {
-    if (id) markMessagesRead(id);
-  }, [id, markMessagesRead]);
+  const booking = bookings.find(
+    (item) => item.id === bookingId || item.id === thread[0]?.bookingId,
+  );
 
-  function submit() {
+  useEffect(() => {
+    if (conversationId) void markMessagesRead(conversationId);
+  }, [conversationId, markMessagesRead]);
+
+  async function submit() {
     const body = draft.trim();
-    if (!body || !id) return;
-    sendMessage({ participantId: id, participantName: participant, body });
-    setDraft("");
+    if (!body || !id || !conversationId || sending || messageError) return;
+    setSendError(null);
+    setSending(true);
+    try {
+      sendAttemptKey.current ??= `message-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      await sendMessage(
+        {
+          conversationId,
+          participantId: id,
+          participantName: participant,
+          bookingId: booking?.id,
+          body,
+        },
+        sendAttemptKey.current,
+      );
+      setDraft("");
+      sendAttemptKey.current = null;
+    } catch (error) {
+      setSendError(getErrorMessage(error, "Message could not be sent. Please try again."));
+    } finally {
+      setSending(false);
+    }
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <View style={styles.container}>
         <View style={styles.header}>
           <Pressable
@@ -32,17 +67,19 @@ export default function ConversationScreen() {
             onPress={() => router.back()}
             style={styles.headerButton}
           >
-            <Text style={styles.back}>Back</Text>
+            <Text style={[styles.back, { color: theme.accent }]}>Back</Text>
           </Pressable>
-          <Text accessibilityRole="header" style={styles.title}>
+          <Text
+            accessibilityRole="header"
+            style={[styles.title, { color: theme.text, fontSize: 20 * theme.textScale }]}
+          >
             {participant}
           </Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Report a problem"
-            accessibilityHint="Opens the report dialog"
             onPress={() =>
-              Alert.alert(
+              showAlert(
                 "Report a problem",
                 "Support will review this conversation in the production version.",
               )
@@ -52,6 +89,33 @@ export default function ConversationScreen() {
             <Text style={styles.report}>Report</Text>
           </Pressable>
         </View>
+        {booking && (
+          <View style={[styles.context, { backgroundColor: theme.surface }]}>
+            <Text style={[styles.contextTitle, { color: theme.text }]}>{booking.serviceName}</Text>
+            <Text style={[styles.contextText, { color: theme.secondaryText }]}>
+              {booking.studioName} ·{" "}
+              {new Date(booking.startsAt).toLocaleString([], {
+                dateStyle: "medium",
+                timeStyle: "short",
+              })}
+            </Text>
+          </View>
+        )}
+        {messageLoading && (
+          <Text accessibilityRole="alert" style={[styles.state, { color: theme.secondaryText }]}>
+            Loading conversation...
+          </Text>
+        )}
+        {messageError && (
+          <Text accessibilityRole="alert" style={[styles.state, { color: theme.accent }]}>
+            This conversation is unavailable or you are not authorized to access it.
+          </Text>
+        )}
+        {!messageLoading && !messageError && thread.length === 0 && (
+          <Text style={[styles.state, { color: theme.secondaryText }]}>
+            No messages yet. Start the conversation about this booking.
+          </Text>
+        )}
         <ScrollView
           accessibilityLabel={`Conversation with ${participant}`}
           contentContainerStyle={styles.thread}
@@ -61,10 +125,17 @@ export default function ConversationScreen() {
               key={message.id}
               accessible
               accessibilityLabel={`${message.body}, sent at ${new Date(message.sentAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`}
-              style={styles.message}
+              style={[styles.message, { backgroundColor: theme.surface }]}
             >
-              <Text style={styles.body}>{message.body}</Text>
-              <Text style={styles.time}>
+              <Text style={[styles.body, { color: theme.text, fontSize: 14 * theme.textScale }]}>
+                {message.body}
+              </Text>
+              <Text
+                style={[
+                  styles.time,
+                  { color: theme.secondaryText, fontSize: 11 * theme.textScale },
+                ]}
+              >
                 {new Date(message.sentAt).toLocaleTimeString([], {
                   hour: "numeric",
                   minute: "2-digit",
@@ -73,25 +144,35 @@ export default function ConversationScreen() {
             </View>
           ))}
         </ScrollView>
+        {sendError && (
+          <Text accessibilityRole="alert" style={[styles.error, { color: theme.accent }]}>
+            Message could not be sent: {sendError}
+          </Text>
+        )}
         <View style={styles.composer}>
           <TextInput
             accessibilityLabel="Message"
-            accessibilityHint="Type a message to send to this conversation"
             value={draft}
             onChangeText={setDraft}
-            placeholder="Write a message"
-            placeholderTextColor="#8A8178"
-            style={styles.input}
+            editable={!sending && !messageError}
+            placeholder={sending ? "Sending..." : "Write a message"}
+            placeholderTextColor={theme.secondaryText}
+            style={[
+              styles.input,
+              { backgroundColor: theme.surface, color: theme.text, fontSize: 14 * theme.textScale },
+            ]}
           />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Send message"
-            accessibilityState={{ disabled: !draft.trim() }}
-            disabled={!draft.trim()}
-            onPress={submit}
-            style={[styles.send, !draft.trim() && styles.disabled]}
+            disabled={!draft.trim() || sending || Boolean(messageError)}
+            onPress={() => void submit()}
+            style={[
+              styles.send,
+              (!draft.trim() || sending || Boolean(messageError)) && styles.disabled,
+            ]}
           >
-            <Text style={styles.sendText}>Send</Text>
+            <Text style={styles.sendText}>{sending ? "Sending..." : "Send"}</Text>
           </Pressable>
         </View>
       </View>
@@ -112,25 +193,17 @@ const styles = StyleSheet.create({
   title: { color: "#171717", fontSize: 20, fontWeight: "800" },
   back: { color: "#8A6A3A", fontWeight: "800" },
   report: { color: "#B93A2F", fontWeight: "800" },
+  context: { borderRadius: 12, padding: 12, marginTop: 8 },
+  contextTitle: { fontWeight: "800" },
+  contextText: { marginTop: 4 },
+  state: { marginTop: 12 },
   thread: { paddingVertical: 18, gap: 10 },
-  message: {
-    alignSelf: "flex-start",
-    backgroundColor: "#FFF",
-    borderRadius: 14,
-    padding: 12,
-    maxWidth: "86%",
-  },
+  message: { alignSelf: "flex-start", borderRadius: 14, padding: 12, maxWidth: "86%" },
   body: { color: "#171717" },
   time: { color: "#8A8178", fontSize: 11, marginTop: 5 },
+  error: { marginBottom: 8 },
   composer: { flexDirection: "row", alignItems: "center", gap: 8, paddingBottom: 8 },
-  input: {
-    flex: 1,
-    minHeight: 46,
-    backgroundColor: "#FFF",
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    color: "#171717",
-  },
+  input: { flex: 1, minHeight: 46, borderRadius: 12, paddingHorizontal: 12 },
   send: {
     minHeight: 46,
     justifyContent: "center",

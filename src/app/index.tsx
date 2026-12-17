@@ -1,50 +1,83 @@
 import React from "react";
 import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-
-const barbers = [
-  { id: "marcus-j", name: "Marcus J.", studio: "Northline Studio", specialty: "Premium fades" },
-  { id: "andre-m", name: "Andre M.", studio: "The Blade Room", specialty: "Beard sculpting" },
-  { id: "jamal-r", name: "Jamal R.", studio: "Crown & Co.", specialty: "Modern taper" },
-];
+import { getDataMode } from "@/data/supabase-client";
+import { barbers as localBarbers, studios as localStudios } from "@/domain/catalog";
+import { BarberCard } from "@/components/barber-card";
+import { useAppStore } from "@/state/app-store";
+import { useCustomerTheme } from "@/hooks/use-customer-theme";
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { barbers, studios, catalogLoading, catalogError, refreshCatalog } = useAppStore();
+  const theme = useCustomerTheme();
+  const live = getDataMode() === "supabase";
+  const visibleBarbers = live ? barbers : localBarbers;
+  const visibleStudios = live ? studios : localStudios;
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <ScrollView contentContainerStyle={styles.container}>
-        <Text style={styles.eyebrow}>Fade Society</Text>
-        <Text style={styles.title}>Book your next cut.</Text>
-        <Text style={styles.subtitle}>
+        <Text style={[styles.eyebrow, { color: theme.accent, fontSize: 13 * theme.textScale }]}>
+          Fade Society
+        </Text>
+        <Text style={[styles.title, { color: theme.text, fontSize: 34 * theme.textScale }]}>
+          Book your next cut.
+        </Text>
+        <Text
+          style={[styles.subtitle, { color: theme.secondaryText, fontSize: 16 * theme.textScale }]}
+        >
           Choose a barber to open their profile and start booking.
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Open Explore"
+          accessibilityLabel="Open Find"
+          accessibilityHint="Opens barber search"
           onPress={() => router.push("/find")}
-          style={styles.exploreButton}
+          style={[styles.exploreButton, { backgroundColor: theme.inverseSurface }]}
         >
-          <Text style={styles.exploreText}>Browse all barbers</Text>
+          <Text
+            style={[
+              styles.exploreText,
+              { color: theme.inverseText, fontSize: 14 * theme.textScale },
+            ]}
+          >
+            Browse all barbers
+          </Text>
         </Pressable>
-        <View style={styles.list}>
-          {barbers.map((barber) => (
-            <Pressable
-              key={barber.id}
-              accessibilityRole="button"
-              accessibilityLabel={`Book ${barber.name} at ${barber.studio}`}
-              onPress={() => router.push({ pathname: "/book", params: { barberId: barber.id } })}
-              style={styles.barberButton}
+        {catalogLoading ? (
+          <Text style={[styles.subtitle, { color: theme.secondaryText }]}>Loading barbers...</Text>
+        ) : catalogError ? (
+          <View>
+            <Text
+              accessibilityRole="alert"
+              style={[styles.subtitle, { color: theme.secondaryText }]}
             >
-              <View>
-                <Text style={styles.barberName}>{barber.name}</Text>
-                <Text style={styles.barberMeta}>
-                  {barber.studio} • {barber.specialty}
-                </Text>
-              </View>
-              <Text style={styles.bookText}>Book</Text>
+              Barbers could not be loaded
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityHint="Reloads the barber list"
+              onPress={() => void refreshCatalog()}
+            >
+              <Text style={[styles.bookText, { color: theme.accent }]}>Try again</Text>
             </Pressable>
-          ))}
-        </View>
+          </View>
+        ) : visibleBarbers.length === 0 ? (
+          <Text style={[styles.subtitle, { color: theme.secondaryText }]}>
+            No barbers are available right now.
+          </Text>
+        ) : (
+          <View style={styles.list}>
+            {visibleBarbers.map((barber) => (
+              <BarberCard
+                key={barber.id}
+                barber={barber}
+                studio={visibleStudios.find((item) => item.id === barber.studioId)}
+                onPress={() => router.push({ pathname: "/book", params: { barberId: barber.id } })}
+              />
+            ))}
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -72,18 +105,5 @@ const styles = StyleSheet.create({
   },
   exploreText: { color: "#FFF", fontWeight: "800" },
   list: { gap: 10, marginTop: 8 },
-  barberButton: {
-    minHeight: 72,
-    borderRadius: 14,
-    backgroundColor: "#FFF",
-    borderWidth: 1,
-    borderColor: "#E9DED0",
-    padding: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  barberName: { color: "#171717", fontSize: 17, fontWeight: "800" },
-  barberMeta: { color: "#736C62", marginTop: 5 },
   bookText: { color: "#8A6A3A", fontWeight: "800" },
 });

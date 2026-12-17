@@ -1,45 +1,105 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Platform } from "react-native";
 import type {
+  AvailabilitySlot,
+  Barber,
   Booking,
   BookingStatus,
   Message,
   PersistedState,
+  ProviderAvailabilitySlot,
   Role,
+  Service,
+  Studio,
+  User,
   UserPreferences,
 } from "@/domain/models";
+import type { AuthCredentials, AuthResult, CreateBookingInput } from "@/data/repositories";
 import {
   addBooking,
   appendMessage,
   defaultPreferences,
   markMessagesRead,
+  restoreBooking,
   seedBookings,
   seedMessages,
   updateBookingStatus,
   updateBookingTime,
   validatePersistedState,
 } from "./app-store-core";
+import { services as localServices } from "@/domain/catalog";
+import { getDataMode } from "@/data/supabase-client";
+import { createSupabaseRepositories } from "@/data/repository-factory";
+import { getErrorMessage } from "@/domain/error";
 
 type AppStore = {
   role: Role;
+  currentUser: User | null;
   setRole: (role: Role) => void;
   bookings: Booking[];
   messages: Message[];
   preferences: UserPreferences;
   hydrated: boolean;
+  studios: Studio[];
+  barbers: Barber[];
+  catalogLoading: boolean;
+  catalogError: string | null;
+  bookingLoading: boolean;
+  bookingError: string | null;
+  authBootstrapState: "loading" | "authenticated" | "unauthenticated" | "error";
+  authError: string | null;
   persistenceError: string | null;
   addBooking: (
     booking: Omit<Booking, "id" | "status" | "confirmationCode" | "cancellationPolicy">,
   ) => string;
-  rescheduleBooking: (id: string, startsAt: string) => void;
-  cancelBooking: (id: string) => void;
+  createBooking: (input: CreateBookingInput, idempotencyKey: string) => Promise<Booking>;
+  getBooking: (id: string) => Promise<Booking>;
+  listServices: (barberId: string) => Promise<Service[]>;
+  listAvailability: (barberId: string, from: string, to: string) => Promise<AvailabilitySlot[]>;
+  listProviderSlots: (
+    barberId: string,
+    from: string,
+    to: string,
+  ) => Promise<ProviderAvailabilitySlot[]>;
+  addProviderSlot: (
+    barberId: string,
+    startsAt: string,
+    endsAt: string,
+  ) => Promise<ProviderAvailabilitySlot>;
+  removeProviderSlot: (slotId: string) => Promise<ProviderAvailabilitySlot>;
+  refreshCatalog: () => Promise<void>;
+  refreshBookings: () => Promise<void>;
+  rescheduleBooking: (id: string, startsAt: string) => Promise<void>;
+  cancelBooking: (id: string) => Promise<void>;
   restoreBooking: (id: string) => void;
   completeBooking: (id: string) => void;
+  updateBookingStatus: (
+    id: string,
+    status: "confirmed" | "declined" | "completed" | "no_show",
+  ) => Promise<void>;
   resetDemoData: () => void;
-  sendMessage: (message: Omit<Message, "id" | "sentAt" | "unread">) => void;
-  markMessagesRead: (participantId: string) => void;
+  messageLoading: boolean;
+  messageError: string | null;
+  refreshMessages: () => Promise<void>;
+  sendMessage: (
+    message: Omit<Message, "id" | "sentAt" | "unread">,
+    idempotencyKey?: string,
+  ) => Promise<void>;
+  markMessagesRead: (conversationId: string) => Promise<void>;
   clearPersistenceError: () => void;
   updatePreferences: (changes: Partial<UserPreferences>) => void;
+  signIn: (credentials: AuthCredentials) => Promise<AuthResult>;
+  signUp: (credentials: AuthCredentials) => Promise<AuthResult>;
+  signOut: () => Promise<void>;
+  retryAuthBootstrap: () => Promise<void>;
 };
 
 const STORAGE_KEY = "fade-society-demo-state-v1";
@@ -63,47 +123,318 @@ async function writeState(state: PersistedState): Promise<void> {
 
 export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const [role, setRole] = useState<Role>("customer");
-  const [bookings, setBookings] = useState<Booking[]>(seedBookings);
-  const [messages, setMessages] = useState<Message[]>(seedMessages);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [bookings, setBookings] = useState<Booking[]>(() =>
+    getDataMode() === "local" ? seedBookings : [],
+  );
+  const [messages, setMessages] = useState<Message[]>(() =>
+    getDataMode() === "local" ? seedMessages : [],
+  );
   const [preferences, setPreferences] = useState<UserPreferences>(defaultPreferences);
   const [hydrated, setHydrated] = useState(false);
+  const [studios, setStudios] = useState<Studio[]>([]);
+  const [barbers, setBarbers] = useState<Barber[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(() => getDataMode() === "supabase");
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [bookingLoading, setBookingLoading] = useState(() => getDataMode() === "supabase");
+  const [bookingError, setBookingError] = useState<string | null>(null);
+  const [messageLoading, setMessageLoading] = useState(() => getDataMode() === "supabase");
+  const [messageError, setMessageError] = useState<string | null>(null);
   const [persistenceError, setPersistenceError] = useState<string | null>(null);
+  const [authBootstrapState, setAuthBootstrapState] = useState<AppStore["authBootstrapState"]>(
+    () => (getDataMode() === "local" ? "unauthenticated" : "loading"),
+  );
+  const [authError, setAuthError] = useState<string | null>(null);
+  const authRequestVersion = useRef(0);
+  const authenticatedUserId = useRef<string | null>(null);
+
+  const refreshMessages = useCallback(async () => {
+    if (getDataMode() !== "supabase" || !currentUser) return;
+    setMessageLoading(true);
+    setMessageError(null);
+    try {
+      const nextMessages = await createSupabaseRepositories().message.listThreads(currentUser.id);
+      setMessages(nextMessages);
+    } catch (error) {
+      setMessageError(getErrorMessage(error));
+      throw error;
+    } finally {
+      setMessageLoading(false);
+    }
+  }, [currentUser]);
+
+  const refreshBookings = useCallback(async () => {
+    if (getDataMode() !== "supabase" || !currentUser) return;
+    setBookingLoading(true);
+    setBookingError(null);
+    try {
+      const repository = createSupabaseRepositories().booking;
+      const nextBookings =
+        role === "customer"
+          ? await repository.listMine(currentUser.id)
+          : await repository.listForProvider(currentUser.id);
+      setBookings(nextBookings);
+    } catch (error) {
+      setBookingError(getErrorMessage(error));
+      throw error;
+    } finally {
+      setBookingLoading(false);
+      setHydrated(true);
+    }
+  }, [currentUser, role]);
 
   useEffect(() => {
-    readState()
-      .then((serialized) => {
+    let active = true;
+    const dataMode = getDataMode();
+
+    const loadPersistedState = async () => {
+      try {
+        const serialized = await readState();
         if (!serialized) return;
         const parsed = validatePersistedState(JSON.parse(serialized));
         if (!parsed) {
-          setPersistenceError("Saved demo data was invalid and has been reset.");
+          if (active) setPersistenceError("Saved demo data was invalid and has been reset.");
           return;
         }
+        if (!active) return;
         setRole(parsed.role);
         setBookings(parsed.bookings);
         setMessages(parsed.messages);
         setPreferences(parsed.preferences);
-      })
-      .catch(() => setPersistenceError("Saved demo data could not be loaded."))
-      .finally(() => setHydrated(true));
+      } catch {
+        if (active) setPersistenceError("Saved demo data could not be loaded.");
+      } finally {
+        if (active) setHydrated(true);
+      }
+    };
+
+    if (dataMode === "local") void loadPersistedState();
+    if (dataMode !== "supabase") {
+      return () => {
+        active = false;
+      };
+    }
+
+    const repository = createSupabaseRepositories().session;
+    const loadCurrentUser = async () => {
+      const version = ++authRequestVersion.current;
+      try {
+        const user = await repository.getCurrentUser();
+        if (!active || version !== authRequestVersion.current) return;
+        setCurrentUser(user);
+        if (user) setRole(user.role);
+        setAuthBootstrapState(user ? "authenticated" : "unauthenticated");
+      } catch (error) {
+        if (active && version === authRequestVersion.current) {
+          setAuthError(getErrorMessage(error));
+          setAuthBootstrapState("error");
+        }
+      }
+    };
+    void loadCurrentUser();
+    let unsubscribe: () => void = () => undefined;
+    try {
+      unsubscribe = repository.subscribeToAuthState((user, error) => {
+        if (!active) return;
+        authRequestVersion.current += 1;
+        if (error) {
+          setAuthError(error.message);
+          setAuthBootstrapState("error");
+          return;
+        }
+        setCurrentUser(user);
+        if (user) {
+          if (authenticatedUserId.current !== null && authenticatedUserId.current !== user.id) {
+            setBookings([]);
+            setMessages([]);
+            setPreferences(defaultPreferences);
+            setBookingError(null);
+            setPersistenceError(null);
+            setHydrated(false);
+          }
+          authenticatedUserId.current = user.id;
+          setRole(user.role);
+          setAuthBootstrapState("authenticated");
+        } else {
+          authenticatedUserId.current = null;
+          setRole("customer");
+          setBookings([]);
+          setMessages([]);
+          setPreferences(defaultPreferences);
+          setAuthBootstrapState("unauthenticated");
+        }
+      });
+    } catch (error) {
+      if (active) {
+        void Promise.resolve().then(() => {
+          if (!active) return;
+          setAuthError(
+            getErrorMessage(error, "Unable to restore your account session. Please try again."),
+          );
+          setAuthBootstrapState("error");
+        });
+      }
+    }
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (getDataMode() !== "supabase") return;
+    let active = true;
+    if (authBootstrapState !== "authenticated" || !currentUser) {
+      return () => {
+        active = false;
+      };
+    }
+    const loadCatalog = async () => {
+      setCatalogLoading(true);
+      setCatalogError(null);
+      try {
+        const repository = createSupabaseRepositories().catalog;
+        const [nextStudios, nextBarbers] = await Promise.all([
+          repository.listStudios(),
+          repository.listBarbers(),
+        ]);
+        if (!active) return;
+        setStudios(nextStudios);
+        setBarbers(nextBarbers);
+      } catch (error) {
+        if (active) setCatalogError(getErrorMessage(error));
+      } finally {
+        if (active) setCatalogLoading(false);
+      }
+    };
+    void loadCatalog();
+    return () => {
+      active = false;
+    };
+  }, [authBootstrapState, currentUser]);
+
+  useEffect(() => {
+    if (getDataMode() !== "supabase" || !currentUser) return;
+    void refreshMessages();
+  }, [authBootstrapState, currentUser, refreshMessages]);
+
+  useEffect(() => {
+    if (getDataMode() !== "supabase") return;
+    let active = true;
+    if (!currentUser) {
+      Promise.resolve().then(() => {
+        if (!active) return;
+        setBookings([]);
+        setBookingLoading(false);
+        setHydrated(authBootstrapState !== "loading");
+      });
+      return () => {
+        active = false;
+      };
+    }
+    const loadBookings = async () => {
+      setBookingLoading(true);
+      setBookingError(null);
+      try {
+        const bookingRepository = createSupabaseRepositories().booking;
+        const nextBookings =
+          role === "customer"
+            ? await bookingRepository.listMine(currentUser.id)
+            : await bookingRepository.listForProvider(currentUser.id);
+        if (!active) return;
+        setBookings(nextBookings);
+      } catch (error) {
+        if (active) setBookingError(getErrorMessage(error));
+      } finally {
+        if (active) {
+          setBookingLoading(false);
+          setHydrated(true);
+        }
+      }
+    };
+    void loadBookings();
+    return () => {
+      active = false;
+    };
+  }, [authBootstrapState, currentUser, role]);
+
+  useEffect(() => {
+    if (!hydrated || getDataMode() !== "local") return;
     writeState({ version: 1, role, bookings, messages, preferences }).catch(() =>
       setPersistenceError("Changes could not be saved locally."),
     );
   }, [bookings, hydrated, messages, preferences, role]);
 
+  const listServices = useCallback(
+    async (barberId: string) =>
+      getDataMode() === "local"
+        ? localServices
+        : createSupabaseRepositories().catalog.listServices(barberId),
+    [],
+  );
+  const listAvailability = useCallback(
+    async (barberId: string, from: string, to: string) =>
+      getDataMode() === "local"
+        ? []
+        : createSupabaseRepositories().catalog.listAvailability(barberId, from, to),
+    [],
+  );
+  const listProviderSlots = useCallback(
+    async (barberId: string, from: string, to: string) => {
+      if (getDataMode() === "local" || !currentUser) return [];
+      return createSupabaseRepositories().availability.listProviderSlots(
+        currentUser.id,
+        barberId,
+        from,
+        to,
+      );
+    },
+    [currentUser],
+  );
+  const addProviderSlot = useCallback(
+    async (barberId: string, startsAt: string, endsAt: string) => {
+      if (getDataMode() === "local" || !currentUser)
+        throw new Error("Authenticated provider required");
+      return createSupabaseRepositories().availability.addProviderSlot(
+        currentUser.id,
+        barberId,
+        startsAt,
+        endsAt,
+      );
+    },
+    [currentUser],
+  );
+  const removeProviderSlot = useCallback(
+    async (slotId: string) => {
+      if (getDataMode() === "local" || !currentUser)
+        throw new Error("Authenticated provider required");
+      return createSupabaseRepositories().availability.removeProviderSlot(currentUser.id, slotId);
+    },
+    [currentUser],
+  );
+
   const value = useMemo<AppStore>(
     () => ({
       role,
-      setRole,
+      currentUser,
       bookings,
       messages,
       preferences,
       hydrated,
+      authBootstrapState,
+      authError,
       persistenceError,
+      studios,
+      barbers,
+      catalogLoading,
+      catalogError,
+      bookingLoading,
+      bookingError,
+      setRole: (nextRole) => {
+        if (getDataMode() === "local") setRole(nextRole);
+      },
       addBooking: (booking) => {
+        if (getDataMode() !== "local") throw new Error("Use createBooking for Supabase bookings");
         const next = addBooking(bookings, {
           ...booking,
           cancellationPolicy: "Free cancellation up to 24 hours before your appointment.",
@@ -111,28 +442,237 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         setBookings(next);
         return next[next.length - 1].id;
       },
-      rescheduleBooking: (id, startsAt) =>
-        setBookings((current) => updateBookingTime(current, id, startsAt)),
-      cancelBooking: (id) =>
-        setBookings((current) => updateBookingStatus(current, id, "cancelled")),
-      restoreBooking: (id) =>
-        setBookings((current) => updateBookingStatus(current, id, "confirmed")),
-      completeBooking: (id) =>
-        setBookings((current) => updateBookingStatus(current, id, "completed")),
+      createBooking: async (input, idempotencyKey) => {
+        if (getDataMode() === "local") {
+          const barber = barbers.find((item) => item.id === input.barberId);
+          const studio = studios.find((item) => item.id === barber?.studioId);
+          const service = localServices.find((item) => item.id === input.serviceId);
+          const next = addBooking(bookings, {
+            serviceId: input.serviceId,
+            serviceName: service?.name ?? input.serviceId,
+            barberId: input.barberId,
+            barberName: barber?.name ?? input.barberId,
+            studioId: studio?.id ?? "",
+            studioName: studio?.name ?? "",
+            startsAt: input.startsAt,
+            price: service?.price ?? 0,
+          });
+          setBookings(next);
+          return next[next.length - 1];
+        }
+        if (!currentUser) throw new Error("Sign in to book an appointment");
+        const booking = await createSupabaseRepositories().booking.create(
+          currentUser.id,
+          input,
+          idempotencyKey,
+        );
+        setBookings((current) => [...current.filter((item) => item.id !== booking.id), booking]);
+        return booking;
+      },
+      updateBookingStatus: async (id, status) => {
+        if (getDataMode() === "local") {
+          setBookings((current) => updateBookingStatus(current, id, status));
+          return;
+        }
+        if (!currentUser) throw new Error("Sign in to update bookings");
+        const booking = await createSupabaseRepositories().booking.updateStatus(
+          currentUser.id,
+          id,
+          status,
+        );
+        setBookings((current) => [...current.filter((item) => item.id !== booking.id), booking]);
+      },
+      getBooking: async (id) => {
+        if (getDataMode() === "local") {
+          const booking = bookings.find((item) => item.id === id);
+          if (!booking) throw new Error("Booking not found");
+          return booking;
+        }
+        if (!currentUser) throw new Error("Sign in to view this booking");
+        const repository = createSupabaseRepositories().booking;
+        if (role === "customer") {
+          if (!repository.getById)
+            throw new Error("Booking lookup is not supported by the backend");
+        } else if (!repository.getForProvider) {
+          throw new Error("Provider booking lookup is not supported by the backend");
+        }
+        const getCustomerBooking = repository.getById;
+        const getProviderBooking = repository.getForProvider;
+        const booking =
+          role === "customer"
+            ? await getCustomerBooking!(currentUser.id, id)
+            : await getProviderBooking!(currentUser.id, id);
+        setBookings((current) => [...current.filter((item) => item.id !== booking.id), booking]);
+        return booking;
+      },
+      listServices,
+      listAvailability,
+      listProviderSlots,
+      addProviderSlot,
+      removeProviderSlot,
+      refreshBookings,
+      refreshCatalog: async () => {
+        if (getDataMode() !== "supabase") return;
+        setCatalogLoading(true);
+        setCatalogError(null);
+        try {
+          const repository = createSupabaseRepositories().catalog;
+          const [nextStudios, nextBarbers] = await Promise.all([
+            repository.listStudios(),
+            repository.listBarbers(),
+          ]);
+          setStudios(nextStudios);
+          setBarbers(nextBarbers);
+        } catch (error) {
+          setCatalogError(getErrorMessage(error));
+          throw error;
+        } finally {
+          setCatalogLoading(false);
+        }
+      },
+      rescheduleBooking: async (id, startsAt) => {
+        if (getDataMode() === "local") {
+          setBookings(updateBookingTime(bookings, id, startsAt));
+          return;
+        }
+        if (!currentUser) throw new Error("Sign in to reschedule an appointment");
+        const booking = await createSupabaseRepositories().booking.reschedule(
+          currentUser.id,
+          id,
+          startsAt,
+        );
+        setBookings((current) => [...current.filter((item) => item.id !== booking.id), booking]);
+      },
+      cancelBooking: async (id) => {
+        if (getDataMode() === "local") {
+          setBookings((current) => updateBookingStatus(current, id, "cancelled"));
+          return;
+        }
+        if (!currentUser) throw new Error("Sign in to cancel an appointment");
+        const booking = await createSupabaseRepositories().booking.cancel(currentUser.id, id);
+        setBookings((current) => [...current.filter((item) => item.id !== booking.id), booking]);
+      },
+      restoreBooking: (id) => {
+        if (getDataMode() === "local") setBookings(restoreBooking(bookings, id));
+      },
+      completeBooking: (id) => {
+        if (getDataMode() === "local")
+          setBookings((current) => updateBookingStatus(current, id, "completed"));
+      },
       resetDemoData: () => {
+        if (getDataMode() !== "local") return;
         setRole("customer");
         setBookings(seedBookings);
         setMessages(seedMessages);
         setPreferences(defaultPreferences);
         setPersistenceError(null);
       },
-      sendMessage: (message) => setMessages((current) => appendMessage(current, message)),
-      markMessagesRead: (participantId) =>
-        setMessages((current) => markMessagesRead(current, participantId)),
+      messageLoading,
+      messageError,
+      refreshMessages,
+      sendMessage: async (
+        message,
+        idempotencyKey = `message-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      ) => {
+        if (getDataMode() === "local") {
+          setMessages((current) => appendMessage(current, message));
+          return;
+        }
+        if (!currentUser) throw new Error("Sign in to send a message");
+        const sent = await createSupabaseRepositories().message.send(
+          currentUser.id,
+          message.conversationId,
+          message.body,
+          idempotencyKey,
+        );
+        setMessages((current) => [...current, sent]);
+      },
+      markMessagesRead: async (conversationId) => {
+        if (getDataMode() === "local") {
+          setMessages((current) => markMessagesRead(current, conversationId));
+          return;
+        }
+        if (!currentUser) return;
+        await createSupabaseRepositories().message.markRead(currentUser.id, conversationId);
+        setMessages((current) => markMessagesRead(current, conversationId));
+      },
       clearPersistenceError: () => setPersistenceError(null),
       updatePreferences: (changes) => setPreferences((current) => ({ ...current, ...changes })),
+      signIn: async (credentials) => {
+        if (getDataMode() === "local") return { user: null, requiresEmailConfirmation: false };
+        setAuthError(null);
+        try {
+          return await createSupabaseRepositories().session.signIn(credentials);
+        } catch (error) {
+          setAuthError(getErrorMessage(error));
+          throw error;
+        }
+      },
+      signUp: async (credentials) => {
+        if (getDataMode() === "local") return { user: null, requiresEmailConfirmation: false };
+        setAuthError(null);
+        try {
+          return await createSupabaseRepositories().session.signUp(credentials);
+        } catch (error) {
+          setAuthError(getErrorMessage(error));
+          throw error;
+        }
+      },
+      signOut: async () => {
+        if (getDataMode() === "local") return;
+        setAuthError(null);
+        try {
+          await createSupabaseRepositories().session.signOut();
+        } catch (error) {
+          setAuthError(getErrorMessage(error));
+          throw error;
+        }
+      },
+      retryAuthBootstrap: async () => {
+        if (getDataMode() === "local") return;
+        const version = ++authRequestVersion.current;
+        setAuthError(null);
+        setAuthBootstrapState("loading");
+        try {
+          const user = await createSupabaseRepositories().session.getCurrentUser();
+          if (version !== authRequestVersion.current) return;
+          setCurrentUser(user);
+          if (user) setRole(user.role);
+          setAuthBootstrapState(user ? "authenticated" : "unauthenticated");
+        } catch (error) {
+          if (version !== authRequestVersion.current) return;
+          setAuthError(getErrorMessage(error));
+          setAuthBootstrapState("error");
+          throw error;
+        }
+      },
     }),
-    [bookings, hydrated, messages, persistenceError, preferences, role],
+    [
+      authBootstrapState,
+      authError,
+      barbers,
+      bookings,
+      bookingError,
+      bookingLoading,
+      catalogError,
+      catalogLoading,
+      currentUser,
+      hydrated,
+      listAvailability,
+      listProviderSlots,
+      addProviderSlot,
+      removeProviderSlot,
+      listServices,
+      messageError,
+      messageLoading,
+      messages,
+      persistenceError,
+      preferences,
+      refreshBookings,
+      refreshMessages,
+      role,
+      studios,
+    ],
   );
 
   return <AppStoreContext.Provider value={value}>{children}</AppStoreContext.Provider>;

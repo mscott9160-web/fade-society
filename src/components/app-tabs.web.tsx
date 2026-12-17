@@ -1,25 +1,26 @@
 import { Link, Slot, usePathname } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View, useColorScheme } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Colors } from "@/constants/theme";
-
-const tabs = [
-  { href: "/", label: "Home" },
-  { href: "/find", label: "Explore" },
-  { href: "/bookings", label: "Bookings" },
-  { href: "/calendar", label: "Calendar" },
-  { href: "/messages", label: "Messages" },
-  { href: "/profile", label: "Profile" },
-  { href: "/settings", label: "Settings" },
-] as const;
+import { customerTabs } from "./customer-tabs";
+import { useCustomerTheme } from "@/hooks/use-customer-theme";
+import { useAppStore } from "@/state/app-store";
+import stylesWeb from "./app-tabs.web.module.css";
 
 // Web has no native tab bar, so this renders any matched route via Slot
 // instead of a separate isolated tab navigator that could swallow pushes.
 export default function AppTabs() {
   const pathname = usePathname();
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === "dark" ? "dark" : "light"];
+  const customerTheme = useCustomerTheme();
+  const { role } = useAppStore();
+  const providerMode = role === "barber" || role === "owner" || role === "admin";
+  const tabs = providerMode
+    ? ([
+        { href: "/today" as const, label: "Today" },
+        { href: "/messages" as const, label: "Messages" },
+        { href: "/profile" as const, label: "Profile" },
+      ] as const)
+    : customerTabs;
 
   return (
     <View style={styles.root}>
@@ -30,7 +31,7 @@ export default function AppTabs() {
         edges={["bottom"]}
         style={[
           styles.tabBar,
-          { backgroundColor: colors.background, borderTopColor: colors.backgroundElement },
+          { backgroundColor: customerTheme.surface, borderTopColor: customerTheme.border },
         ]}
       >
         <ScrollView
@@ -46,10 +47,18 @@ export default function AppTabs() {
                   accessibilityRole="button"
                   accessibilityLabel={tab.label}
                   accessibilityState={{ selected: active }}
+                  className={stylesWeb.tabButton}
                   style={styles.tabButton}
                 >
                   <Text
-                    style={[styles.tabText, active && { color: colors.text, fontWeight: "800" }]}
+                    style={[
+                      styles.tabText,
+                      {
+                        color: customerTheme.secondaryText,
+                        fontSize: 14 * customerTheme.textScale,
+                      },
+                      active && { color: customerTheme.text, fontWeight: "800" },
+                    ]}
                   >
                     {tab.label}
                   </Text>
