@@ -150,4 +150,11 @@ describe("Supabase authorization and concurrency migration contracts", () => {
       "revoke all on function public.update_booking_status(uuid, public.booking_status) from public",
     );
   });
+
+  it("scopes direct message reads to the message's own conversation", () => {
+    const sql = migration("0021_fix_message_read_policy.sql");
+    expect(sql).toContain("drop policy if exists messages_read_member on public.messages");
+    expect(sql).toContain("member.conversation_id = messages.conversation_id");
+    expect(sql).toContain("member.user_id = auth.uid()");
+  });
 });
