@@ -1,0 +1,48 @@
+appId: com.developerfromspace.fadesociety
+name: Book, switch barber, restart, cancel
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Book your next cut."
+    timeout: 60000
+- takeScreenshot: 01-home
+- tapOn: "Open Marcus J. profile.*"
+- tapOn: "Choose Skin fade.*"
+# Times before now are hidden, so any 9:00 on screen is still bookable.
+- scrollUntilVisible:
+    element: ".*9:00.*"
+- tapOn: ".*9:00.*"
+- scrollUntilVisible:
+    element: "Review booking"
+- tapOn: "Review booking"
+- scrollUntilVisible:
+    element: "Confirm request"
+- tapOn: "Confirm request"
+- assertVisible: "Request received"
+- takeScreenshot: 02-confirmation
+
+# A second barber must start at the service list, not the previous review step.
+- scrollUntilVisible:
+    element: "Find another barber"
+- tapOn: "Find another barber"
+- tapOn: "Open Andre M. profile.*"
+- assertVisible: "Choose Skin fade.*"
+- assertNotVisible: "Confirm request"
+
+# Demo bookings must survive an app restart.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Book your next cut."
+    timeout: 60000
+- tapOn: "Bookings(, tab.*)?"
+- scrollUntilVisible:
+    element: "Cancel Skin fade"
+    centerElement: true
+- takeScreenshot: 03-bookings-after-restart
+- tapOn: "Cancel Skin fade"
+- tapOn: "Cancel appointment"
+- scrollUntilVisible:
+    element: "Your appointment was cancelled."
+    direction: UP
