@@ -177,6 +177,7 @@ function SettingRow({
         onValueChange={onValueChange}
         trackColor={{ false: "#D8CEC2", true: theme.accent }}
         thumbColor={value ? theme.text : "#FFFFFF"}
+        style={styles.switch}
       />
     </View>
   );
@@ -212,6 +213,8 @@ function createStyles(theme: ReturnType<typeof useCustomerTheme>) {
       borderTopWidth: 1,
       borderTopColor: theme.border,
     },
+    // iOS pins switches to the top of the row by default.
+    switch: { alignSelf: "center" },
     infoRow: {
       minHeight: 64,
       flexDirection: "row",
