@@ -18,8 +18,24 @@ name: Back navigation and dark mode
 - tapOn: "Profile(, tab.*)?"
 - scrollUntilVisible:
     element: "Open settings"
+    centerElement: true
 - tapOn: "Open settings"
-- tapOn: "Dark mode"
+- tapOn:
+    id: "Dark mode switch"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          id: "Dark mode switch"
+          text: "1"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          id: "Dark mode switch"
+          checked: true
 - takeScreenshot: 04-settings-dark
 - tapOn: "Back to profile"
 - assertVisible: "Booking summary"

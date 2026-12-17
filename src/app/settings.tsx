@@ -170,6 +170,7 @@ function SettingRow({
         </Text>
       </View>
       <Switch
+        testID={`${label} switch`}
         accessibilityRole="switch"
         accessibilityLabel={label}
         accessibilityState={{ checked: value }}

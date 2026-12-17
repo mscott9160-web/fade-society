@@ -10,14 +10,19 @@ name: Book, switch barber, restart, cancel
 - tapOn: "Open Marcus J. profile.*"
 - tapOn: "Choose Skin fade.*"
 # Times before now are hidden, so any 9:00 on screen is still bookable.
+# Center before tapping: an element half under the tab bar counts as visible.
 - scrollUntilVisible:
     element: ".*9:00.*"
+    centerElement: true
 - tapOn: ".*9:00.*"
 - scrollUntilVisible:
     element: "Review booking"
+    centerElement: true
 - tapOn: "Review booking"
+- assertVisible: "Review appointment"
 - scrollUntilVisible:
     element: "Confirm request"
+    centerElement: true
 - tapOn: "Confirm request"
 - assertVisible: "Request received"
 - takeScreenshot: 02-confirmation
@@ -25,6 +30,7 @@ name: Book, switch barber, restart, cancel
 # A second barber must start at the service list, not the previous review step.
 - scrollUntilVisible:
     element: "Find another barber"
+    centerElement: true
 - tapOn: "Find another barber"
 - tapOn: "Open Andre M. profile.*"
 - assertVisible: "Choose Skin fade.*"
