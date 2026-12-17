@@ -1,5 +1,6 @@
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { Platform } from "react-native";
 import { customerTabs } from "./customer-tabs";
 import { useCustomerTheme } from "@/hooks/use-customer-theme";
 import { useAppStore } from "@/state/app-store";
@@ -37,13 +38,18 @@ export default function AppTabs() {
         tabBarStyle: { backgroundColor: theme.surface, borderTopColor: theme.border },
       }}
     >
-      {visibleTabs.map((tab) => (
+      {visibleTabs.map((tab, index) => (
         <Tabs.Screen
           key={tab.href}
           name={tab.href === "/" ? "index" : tab.href.slice(1)}
           options={{
             title: tab.label,
             href: tab.href,
+            // The iOS default counts hidden screens, so VoiceOver would say "1 of 13".
+            tabBarAccessibilityLabel:
+              Platform.OS === "ios"
+                ? `${tab.label}, tab, ${index + 1} of ${visibleTabs.length}`
+                : undefined,
             tabBarIcon: ({ color, size }) => <Ionicons name={tab.icon} color={color} size={size} />,
           }}
         />

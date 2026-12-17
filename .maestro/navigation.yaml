@@ -7,6 +7,11 @@ name: Back navigation and dark mode
     visible: "Book your next cut."
     timeout: 60000
 - tapOn: "Messages(, tab.*)?"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible: "Messages, tab, 4 of 5"
 - tapOn: "Conversation with Marcus J..*"
 - tapOn: "Back to messages"
 - assertVisible: "Contact Fade Society support"
