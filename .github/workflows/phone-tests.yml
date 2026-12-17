@@ -59,7 +59,7 @@ jobs:
 
   ios:
     runs-on: macos-26
-    timeout-minutes: 75
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -89,10 +89,7 @@ jobs:
           curl -fsSL https://get.maestro.mobile.dev | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
       - name: Run flows
-        run: |
-          xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl install "$UDID" build/Build/Products/Release-iphonesimulator/*.app
-          maestro --device "$UDID" test .maestro --test-output-dir maestro-output
+        run: bash .github/scripts/run-ios-flows.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
