@@ -1,0 +1,24 @@
+appId: com.developerfromspace.fadesociety
+name: Scroll check
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Book your next cut."
+    timeout: 60000
+- tapOn: "Explore(, tab.*)?"
+- repeat:
+    times: 3
+    commands:
+      - swipe:
+          direction: UP
+- takeScreenshot: 06-explore-scrolled
+- tapOn: "Profile(, tab.*)?"
+- assertVisible: "Open settings"
+- repeat:
+    times: 3
+    commands:
+      - swipe:
+          direction: UP
+- assertVisible: "Open settings"
+- takeScreenshot: 07-profile-scrolled

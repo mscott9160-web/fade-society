@@ -74,3 +74,22 @@ export function makeDemoSlots(now = new Date()): string[] {
     .filter((slot) => slot > now)
     .map((slot) => slot.toISOString());
 }
+
+const pad = (value: number) => String(value).padStart(2, "0");
+
+export function toInputValue(value: Date, mode: "date" | "time"): string {
+  return mode === "date"
+    ? `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`
+    : `${pad(value.getHours())}:${pad(value.getMinutes())}`;
+}
+
+// Reads the parts as local time; new Date("2026-12-20") would mean midnight UTC.
+export function parseInputValue(text: string, mode: "date" | "time", base: Date): Date | null {
+  const match = (mode === "date" ? /^(\d{4})-(\d{2})-(\d{2})$/ : /^(\d{2}):(\d{2})/).exec(text);
+  if (!match) return null;
+  const [first, second, third] = match.slice(1).map(Number);
+  const next = new Date(base);
+  if (mode === "date") next.setFullYear(first, second - 1, third);
+  else next.setHours(first, second, 0, 0);
+  return next;
+}

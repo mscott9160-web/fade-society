@@ -1,0 +1,59 @@
+appId: com.developerfromspace.fadesociety
+name: Book, switch barber, restart, cancel
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Book your next cut."
+    timeout: 60000
+- takeScreenshot: 01-home
+- tapOn: "Open Marcus J. profile.*"
+- tapOn: "Choose Skin fade.*"
+# Times before now are hidden, so any 9:00 on screen is still bookable.
+# Center before tapping: an element half under the tab bar counts as visible. Maestro stops
+# centering after five swipes, which can take more than the default 20 seconds on a slow Mac.
+- scrollUntilVisible:
+    element: ".*9:00.*"
+    centerElement: true
+    timeout: 90000
+- tapOn: ".*9:00.*"
+- scrollUntilVisible:
+    element: "Review booking"
+    centerElement: true
+    timeout: 90000
+- tapOn: "Review booking"
+- assertVisible: "Review appointment"
+# No centering here: the review page is too short to move, so the swipes only waste time.
+- scrollUntilVisible:
+    element: "Confirm request"
+- tapOn: "Confirm request"
+- assertVisible: "Request received"
+- takeScreenshot: 02-confirmation
+
+# A second barber must start at the service list, not the previous review step.
+- scrollUntilVisible:
+    element: "Find another barber"
+    centerElement: true
+    timeout: 90000
+- tapOn: "Find another barber"
+- tapOn: "Open Andre M. profile.*"
+- assertVisible: "Choose Skin fade.*"
+- assertNotVisible: "Confirm request"
+
+# Demo bookings must survive an app restart.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Book your next cut."
+    timeout: 60000
+- tapOn: "Bookings(, tab.*)?"
+- scrollUntilVisible:
+    element: "Cancel Skin fade"
+    centerElement: true
+    timeout: 90000
+- takeScreenshot: 03-bookings-after-restart
+- tapOn: "Cancel Skin fade"
+- tapOn: "Cancel appointment"
+- scrollUntilVisible:
+    element: "Your appointment was cancelled."
+    direction: UP

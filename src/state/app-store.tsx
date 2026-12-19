@@ -7,7 +7,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Platform } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import type {
   AvailabilitySlot,
   Barber,
@@ -104,21 +104,13 @@ type AppStore = {
 
 const STORAGE_KEY = "fade-society-demo-state-v1";
 const AppStoreContext = createContext<AppStore | null>(null);
-let nativeSessionState: string | null = null;
 
-async function readState(): Promise<string | null> {
-  if (Platform.OS === "web" && typeof localStorage !== "undefined")
-    return localStorage.getItem(STORAGE_KEY);
-  return nativeSessionState;
+function readState(): Promise<string | null> {
+  return AsyncStorage.getItem(STORAGE_KEY);
 }
 
-async function writeState(state: PersistedState): Promise<void> {
-  const serialized = JSON.stringify(state);
-  if (Platform.OS === "web" && typeof localStorage !== "undefined") {
-    localStorage.setItem(STORAGE_KEY, serialized);
-    return;
-  }
-  nativeSessionState = serialized;
+function writeState(state: PersistedState): Promise<void> {
+  return AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
 
 export function AppStoreProvider({ children }: { children: React.ReactNode }) {
