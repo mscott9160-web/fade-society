@@ -16,9 +16,9 @@ name: Back navigation and dark mode
 - tapOn: "Back to messages"
 - assertVisible: "Contact Fade Society support"
 - tapOn: "Profile(, tab.*)?"
+# Do not center this button: the page is too short to move it, so the swipes never end.
 - scrollUntilVisible:
     element: "Open settings"
-    centerElement: true
 - tapOn: "Open settings"
 - tapOn:
     id: "Dark mode switch"
