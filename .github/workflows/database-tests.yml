@@ -1,0 +1,30 @@
+name: Database tests
+
+# Uses a throwaway local Supabase. Needs no secrets and never contacts a hosted project.
+on:
+  push:
+    paths:
+      - "supabase/**"
+      - "src/data/**"
+      - "tests/database/**"
+      - "scripts/test-database.mjs"
+      - "vitest.database.config.ts"
+      - "package-lock.json"
+      - ".github/workflows/database-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:database

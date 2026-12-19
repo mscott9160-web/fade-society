@@ -1,0 +1,30 @@
+# Local development and tests only. Ports differ from the Supabase defaults and from Foliorecap's
+# (28320-28324), so both projects can run on one computer.
+project_id = "fade-society"
+
+[api]
+port = 28421
+
+[db]
+port = 28422
+shadow_port = 28420
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[studio]
+port = 28423
+
+[auth]
+site_url = "http://localhost:8081"
+
+[local_smtp]
+enabled = true
+port = 28424
+
+[auth.email]
+enable_confirmations = false
+
+[analytics]
+enabled = false

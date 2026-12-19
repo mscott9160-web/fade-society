@@ -52,7 +52,8 @@
     "format:check": "prettier --check \"**/*.{ts,tsx}\"",
     "supabase:migrations": "npx supabase migration list",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:database": "node scripts/test-database.mjs"
   },
   "private": true
 }
