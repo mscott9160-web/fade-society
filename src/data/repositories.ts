@@ -39,6 +39,8 @@ export type BookingRepository = {
     userId: string,
     bookingId: string,
     status: "confirmed" | "declined" | "completed" | "no_show",
+    /** Only used when declining: leaves the time open for other clients. */
+    keepTimeOpen?: boolean,
   ) => Promise<Booking>;
   reschedule: (userId: string, bookingId: string, startsAt: string) => Promise<Booking>;
   cancel: (userId: string, bookingId: string) => Promise<Booking>;
@@ -65,6 +67,7 @@ export type AvailabilityRepository = {
     endsAt: string,
   ) => Promise<ProviderAvailabilitySlot>;
   removeProviderSlot: (userId: string, slotId: string) => Promise<ProviderAvailabilitySlot>;
+  reopenProviderSlot: (userId: string, slotId: string) => Promise<ProviderAvailabilitySlot>;
 };
 
 export type MessageRepository = {

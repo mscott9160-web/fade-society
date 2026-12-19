@@ -201,11 +201,43 @@ describe("reviewing requests", () => {
 
   it("lets the shop owner confirm a booking", async () => {
     const { booking } = await newBooking();
-    const { error } = await owner.client.rpc("update_booking_status", {
-      p_booking_id: booking.id,
-      p_status: "confirmed",
-    });
-    expect(error).toBeNull();
+    const confirmed = await owner.bookings.updateStatus(owner.id, booking.id, "confirmed");
+    expect(confirmed.status).toBe("confirmed");
+  });
+
+  it("keeps a declined time open when the barber chooses that", async () => {
+    const { booking, slot } = await newBooking();
+    await barber.bookings.updateStatus(barber.id, booking.id, "declined", true);
+    expect(await slotState(slot.id)).toBe("open");
+    expect((await book(sam, slot.start)).status).toBe("pending");
+  });
+
+  it("closes a declined time otherwise, and lets the barber reopen it", async () => {
+    const { booking, slot } = await newBooking();
+    await barber.bookings.updateStatus(barber.id, booking.id, "declined", false);
+    expect(await slotState(slot.id)).toBe("closed");
+    await expect(book(sam, slot.start)).rejects.toThrow(/unavailable/);
+    const [listed] = await barber.slots.listProviderSlots(
+      barber.id,
+      barber.id,
+      slot.start,
+      slot.end,
+    );
+    expect(listed).toMatchObject({ id: slot.id, available: false, booked: false });
+    await expect(coworker.slots.reopenProviderSlot(coworker.id, slot.id)).rejects.toThrow(
+      /not authorized/,
+    );
+    await barber.slots.reopenProviderSlot(barber.id, slot.id);
+    expect((await book(sam, slot.start)).status).toBe("pending");
+    await expect(barber.slots.reopenProviderSlot(barber.id, slot.id)).rejects.toThrow(/Booked/);
+  });
+
+  it("lets the barber remove a declined time and add it again", async () => {
+    const { booking, slot } = await newBooking();
+    await barber.bookings.updateStatus(barber.id, booking.id, "declined", false);
+    await barber.slots.removeProviderSlot(barber.id, slot.id);
+    await barber.slots.addProviderSlot(barber.id, barber.id, slot.start, slot.end);
+    expect((await alex.bookings.getById!(alex.id, booking.id)).status).toBe("declined");
   });
 
   it("stops everyone else from reviewing it", async () => {

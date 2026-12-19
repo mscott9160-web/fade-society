@@ -55,14 +55,14 @@ describe("booking store core", () => {
   describe("double booking", () => {
     it("rejects a new booking in a taken slot, for that barber only", () => {
       const bookings = addBooking([], request(slotA), now);
-      expect(() => addBooking(bookings, request(slotA), now)).toThrow(/already booked/);
+      expect(() => addBooking(bookings, request(slotA), now)).toThrow(/not available/);
       expect(addBooking(bookings, request(slotA, "andre-m"), now)).toHaveLength(2);
     });
 
     it("rejects rescheduling onto a taken slot but allows keeping the same time", () => {
       const bookings = addBooking(addBooking([], request(slotA), now), request(slotB), now);
       expect(() => updateBookingTime(bookings, bookings[0].id, slotB, now)).toThrow(
-        /already booked/,
+        /not available/,
       );
       expect(updateBookingTime(bookings, bookings[0].id, slotA, now)[0].startsAt).toBe(slotA);
     });
@@ -71,7 +71,7 @@ describe("booking store core", () => {
       const first = addBooking([], request(slotA), now);
       const cancelled = updateBookingStatus(first, first[0].id, "cancelled");
       const rebooked = addBooking(cancelled, request(slotA), now);
-      expect(() => restoreBooking(rebooked, first[0].id, now)).toThrow(/already booked/);
+      expect(() => restoreBooking(rebooked, first[0].id, now)).toThrow(/not available/);
     });
 
     it("frees the slot when a booking is cancelled or declined", () => {
@@ -81,6 +81,13 @@ describe("booking store core", () => {
         const released = updateBookingStatus(bookings, bookings[0].id, status);
         expect(isSlotTaken(released, "marcus-j", slotA)).toBe(false);
       }
+    });
+
+    it("keeps the slot closed when the barber declines and closes the time", () => {
+      const bookings = addBooking([], request(slotA), now);
+      const closed = updateBookingStatus(bookings, bookings[0].id, "declined", true);
+      expect(closed[0].status).toBe("declined");
+      expect(isSlotTaken(closed, "marcus-j", slotA)).toBe(true);
     });
   });
 

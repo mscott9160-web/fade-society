@@ -75,6 +75,7 @@ type AppStore = {
     endsAt: string,
   ) => Promise<ProviderAvailabilitySlot>;
   removeProviderSlot: (slotId: string) => Promise<ProviderAvailabilitySlot>;
+  reopenProviderSlot: (slotId: string) => Promise<ProviderAvailabilitySlot>;
   refreshCatalog: () => Promise<void>;
   refreshBookings: () => Promise<void>;
   rescheduleBooking: (id: string, startsAt: string) => Promise<void>;
@@ -84,6 +85,7 @@ type AppStore = {
   updateBookingStatus: (
     id: string,
     status: "confirmed" | "declined" | "completed" | "no_show",
+    keepTimeOpen?: boolean,
   ) => Promise<void>;
   resetDemoData: () => void;
   messageLoading: boolean;
@@ -404,6 +406,14 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     },
     [currentUser],
   );
+  const reopenProviderSlot = useCallback(
+    async (slotId: string) => {
+      if (getDataMode() === "local" || !currentUser)
+        throw new Error("Authenticated provider required");
+      return createSupabaseRepositories().availability.reopenProviderSlot(currentUser.id, slotId);
+    },
+    [currentUser],
+  );
 
   const value = useMemo<AppStore>(
     () => ({
@@ -461,9 +471,9 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         setBookings((current) => [...current.filter((item) => item.id !== booking.id), booking]);
         return booking;
       },
-      updateBookingStatus: async (id, status) => {
+      updateBookingStatus: async (id, status, keepTimeOpen = false) => {
         if (getDataMode() === "local") {
-          setBookings((current) => updateBookingStatus(current, id, status));
+          setBookings((current) => updateBookingStatus(current, id, status, !keepTimeOpen));
           return;
         }
         if (!currentUser) throw new Error("Sign in to update bookings");
@@ -471,6 +481,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
           currentUser.id,
           id,
           status,
+          keepTimeOpen,
         );
         setBookings((current) => [...current.filter((item) => item.id !== booking.id), booking]);
       },
@@ -502,6 +513,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       listProviderSlots,
       addProviderSlot,
       removeProviderSlot,
+      reopenProviderSlot,
       refreshBookings,
       refreshCatalog: async () => {
         if (getDataMode() !== "supabase") return;
@@ -654,6 +666,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       listProviderSlots,
       addProviderSlot,
       removeProviderSlot,
+      reopenProviderSlot,
       listServices,
       messageError,
       messageLoading,

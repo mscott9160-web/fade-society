@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { showAlert } from "@/components/app-alert";
+import { confirmDecline } from "@/components/confirm-decline";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { formatBookingDate } from "@/domain/date";
@@ -70,13 +71,17 @@ export default function ProviderBookingDetailsScreen() {
   const status = presentBookingStatus(booking.status);
   const conversation = messages.find((message) => message.bookingId === booking.id);
   const bookingId = booking.id;
-  async function updateStatus(nextStatus: "confirmed" | "declined" | "completed" | "no_show") {
+  const startsAt = booking.startsAt;
+  async function updateStatus(
+    nextStatus: "confirmed" | "declined" | "completed" | "no_show",
+    keepTimeOpen = false,
+  ) {
     setUpdating(true);
     setActionError(null);
     setActionMessage(null);
     try {
       await Promise.race([
-        updateBookingStatus(bookingId, nextStatus),
+        updateBookingStatus(bookingId, nextStatus, keepTimeOpen),
         new Promise<never>((_, reject) =>
           setTimeout(
             () => reject(new Error("The booking update is taking too long. Please try again.")),
@@ -182,7 +187,12 @@ export default function ProviderBookingDetailsScreen() {
               accessibilityLabel="Decline appointment"
               accessibilityState={{ disabled: updating, busy: updating }}
               disabled={updating}
-              onPress={() => updateStatus("declined")}
+              accessibilityHint="Asks whether to keep this time open, then declines the appointment."
+              onPress={() =>
+                confirmDecline(formatBookingDate(startsAt), (keepTimeOpen) => {
+                  void updateStatus("declined", keepTimeOpen);
+                })
+              }
               style={styles.decline}
             >
               <Text style={styles.declineText}>{updating ? "Submitting..." : "Decline"}</Text>

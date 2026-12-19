@@ -37,6 +37,7 @@ export default function AvailabilityScreen() {
     listProviderSlots,
     addProviderSlot,
     removeProviderSlot,
+    reopenProviderSlot,
   } = useAppStore();
   const providerAccess = PROVIDER_ROLES.includes(role);
   const [selectedBarberId, setSelectedBarberId] = useState<string | undefined>(
@@ -48,7 +49,7 @@ export default function AvailabilityScreen() {
   const [slots, setSlots] = useState<ProviderAvailabilitySlot[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [removingId, setRemovingId] = useState<string | null>(null);
+  const [changingId, setChangingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const activeBarberId = role === "barber" ? currentUser?.id : (selectedBarberId ?? barbers[0]?.id);
@@ -139,7 +140,7 @@ export default function AvailabilityScreen() {
   async function removeSlot(slot: ProviderAvailabilitySlot) {
     setError(null);
     setMessage(null);
-    setRemovingId(slot.id);
+    setChangingId(slot.id);
     try {
       await removeProviderSlot(slot.id);
       setSlots((current) => current.filter((item) => item.id !== slot.id));
@@ -147,7 +148,22 @@ export default function AvailabilityScreen() {
     } catch (cause: unknown) {
       setError(getErrorMessage(cause, "Availability could not be removed. Please try again."));
     } finally {
-      setRemovingId(null);
+      setChangingId(null);
+    }
+  }
+
+  async function reopenSlot(slot: ProviderAvailabilitySlot) {
+    setError(null);
+    setMessage(null);
+    setChangingId(slot.id);
+    try {
+      const reopened = await reopenProviderSlot(slot.id);
+      setSlots((current) => current.map((item) => (item.id === slot.id ? reopened : item)));
+      setMessage("Time reopened for booking.");
+    } catch (cause: unknown) {
+      setError(getErrorMessage(cause, "The time could not be reopened. Please try again."));
+    } finally {
+      setChangingId(null);
     }
   }
 
@@ -287,22 +303,36 @@ export default function AvailabilityScreen() {
                       {formatTime(new Date(slot.startsAt))} - {formatTime(new Date(slot.endsAt))}
                     </Text>
                     <Text style={styles.copy}>
-                      {slot.available ? "Open for booking" : "Unavailable"}
+                      {slot.booked ? "Booked" : slot.available ? "Open for booking" : "Closed"}
                     </Text>
                   </View>
+                  {!slot.booked && !slot.available && (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Reopen slot on ${formatDate(new Date(slot.startsAt))} at ${formatTime(new Date(slot.startsAt))}`}
+                      accessibilityState={{ disabled: changingId === slot.id }}
+                      disabled={changingId === slot.id}
+                      onPress={() => {
+                        void reopenSlot(slot);
+                      }}
+                      style={styles.remove}
+                    >
+                      <Text style={styles.removeText}>Reopen</Text>
+                    </Pressable>
+                  )}
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`Remove slot on ${formatDate(new Date(slot.startsAt))} at ${formatTime(new Date(slot.startsAt))}`}
                     accessibilityState={{
-                      disabled: removingId === slot.id,
-                      busy: removingId === slot.id,
+                      disabled: changingId === slot.id || slot.booked,
+                      busy: changingId === slot.id,
                     }}
-                    disabled={removingId === slot.id || !slot.available}
+                    disabled={changingId === slot.id || slot.booked}
                     onPress={() => confirmRemove(slot)}
                     style={styles.remove}
                   >
                     <Text style={styles.removeText}>
-                      {removingId === slot.id ? "Removing..." : "Remove"}
+                      {changingId === slot.id ? "Updating..." : "Remove"}
                     </Text>
                   </Pressable>
                 </View>
@@ -394,6 +424,7 @@ function createStyles(theme: ReturnType<typeof useCustomerTheme>) {
       borderRadius: 12,
       borderWidth: 1,
       flexDirection: "row",
+      gap: 8,
       justifyContent: "space-between",
       marginTop: 8,
       padding: 14,

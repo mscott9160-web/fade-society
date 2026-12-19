@@ -38,7 +38,10 @@ export type AvailabilitySlot = {
   available: boolean;
 };
 
-export type ProviderAvailabilitySlot = AvailabilitySlot & { endsAt: string };
+export type ProviderAvailabilitySlot = AvailabilitySlot & {
+  endsAt: string;
+  booked: boolean;
+};
 
 export type Booking = {
   id: string;
@@ -54,6 +57,8 @@ export type Booking = {
   status: BookingStatus;
   price: number;
   cancellationPolicy: string;
+  /** Demo mode only: the barber declined the request and closed the time. */
+  timeClosed?: boolean;
 };
 
 export type Message = {
