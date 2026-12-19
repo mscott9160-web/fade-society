@@ -7,8 +7,19 @@ has_status() {
   grep -rqE --include=commands.json "\"status\" *: *\"$2\"" "$1" 2>/dev/null
 }
 
+# In frozen runs the simulator's push notification service was reconnecting in a tight loop.
+# The app does not use push notifications, so turn the service off.
+stop_push_service() {
+  xcrun simctl spawn "$UDID" launchctl disable system/com.apple.apsd || true
+  xcrun simctl spawn "$UDID" launchctl bootout system/com.apple.apsd || true
+  sleep 5
+  echo "Push service after stopping it (no line below means it is off):"
+  xcrun simctl spawn "$UDID" launchctl list | grep -w com.apple.apsd || true
+}
+
 run_flows() {
   xcrun simctl bootstatus "$UDID" -b &&
+    stop_push_service &&
     xcrun simctl install "$UDID" build/Build/Products/Release-iphonesimulator/*.app &&
     maestro --device "$UDID" test .maestro --test-output-dir "$1"
 }
