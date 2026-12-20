@@ -49,7 +49,14 @@ done >maestro-output/host.log &
 MONITOR=$!
 trap 'kill "$MONITOR" 2>/dev/null' EXIT
 
+report_retried_tap() {
+  if [ -n "$(find maestro-output -name '00-messages-tap-ignored*' -print -quit)" ]; then
+    echo "::warning::The app ignored the first tap on Messages and the test tapped again."
+  fi
+}
+
 if run_flows maestro-output/attempt-1; then
+  report_retried_tap
   check_profile_scroll
   exit 0
 fi

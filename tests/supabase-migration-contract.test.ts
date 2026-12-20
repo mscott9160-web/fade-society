@@ -166,4 +166,16 @@ describe("Supabase authorization and concurrency migration contracts", () => {
       sql.indexOf("p_starts_at <= now()"),
     );
   });
+
+  it("never compares the reserved word current_role in the latest provider functions", () => {
+    const sql = migration("0023_provider_review_and_schedule_fixes.sql").replace(/--.*$/gm, "");
+    expect(sql).not.toContain("current_role");
+    for (const name of [
+      "update_booking_status",
+      "add_provider_availability",
+      "remove_provider_availability",
+      "list_provider_availability",
+    ])
+      expect(sql).toContain(`function public.${name}(`);
+  });
 });

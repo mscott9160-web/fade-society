@@ -140,6 +140,15 @@ export function createSupabaseBookingRepository(client?: BookingClient | null): 
     return mapBooking(requireSingle(result.data, "Created booking could not be read"));
   };
 
+  // Owners and admins cannot read bookings directly, so provider reads go through the RPC.
+  const hydrateForProvider = async (bookingId: string): Promise<Booking> => {
+    const result = await withTimeout(
+      supabase().rpc<ProviderBookingRow>("get_provider_booking", { p_booking_id: bookingId }),
+    );
+    throwIfError(result.error);
+    return mapProviderBooking(requireSingle(result.data, "Booking not found"));
+  };
+
   return {
     listMine: async (_userId) => {
       const result = await supabase().from<BookingRow>("bookings").select(BOOKING_SELECT);
@@ -157,13 +166,7 @@ export function createSupabaseBookingRepository(client?: BookingClient | null): 
 
     getById: async (_userId, bookingId) => hydrate(bookingId),
 
-    getForProvider: async (_userId, bookingId) => {
-      const result = await withTimeout(
-        supabase().rpc<ProviderBookingRow>("get_provider_booking", { p_booking_id: bookingId }),
-      );
-      throwIfError(result.error);
-      return mapProviderBooking(requireSingle(result.data, "Booking not found"));
-    },
+    getForProvider: async (_userId, bookingId) => hydrateForProvider(bookingId),
 
     create: async (_userId, input: CreateBookingInput, idempotencyKey) => {
       const result = await withTimeout(
@@ -179,16 +182,17 @@ export function createSupabaseBookingRepository(client?: BookingClient | null): 
       return hydrate(row.id);
     },
 
-    updateStatus: async (_userId, bookingId, status) => {
+    updateStatus: async (_userId, bookingId, status, keepTimeOpen = false) => {
       const result = await withTimeout(
         supabase().rpc<BookingRow>("update_booking_status", {
           p_booking_id: bookingId,
           p_status: status,
+          p_keep_time_open: keepTimeOpen,
         }),
       );
       throwIfError(result.error);
       const row = requireSingle(result.data, "Update booking status RPC returned no booking");
-      return hydrate(row.id);
+      return hydrateForProvider(row.id);
     },
 
     reschedule: async (_userId, bookingId, startsAt) => {

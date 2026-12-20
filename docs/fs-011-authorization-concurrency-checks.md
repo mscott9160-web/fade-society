@@ -5,6 +5,7 @@
 - `tests/booking-status.test.ts` verifies the local state machine rejects invalid status transitions and allows the currently supported transitions.
 - `tests/supabase-message-repository.test.ts` verifies message idempotency keys are forwarded unchanged on every request; deduplication remains server-owned.
 - `tests/supabase-migration-contract.test.ts` protects the SQL invariants for active-slot uniqueness, actor-scoped booking idempotency, provider/studio/admin review scope, booking status guards, and message authorization/idempotency.
+- `npm run test:database` runs `tests/database/` against a throwaway local Supabase and covers checks 1 to 6 below. GitHub runs it when database code changes.
 - Repository adapter tests verify booking and message RPC names and arguments, but cannot prove database authorization or transaction behavior.
 
 ## Live Supabase checks still required
@@ -19,4 +20,4 @@ Run against a disposable project with separate customer, barber, owner/admin, se
 6. Attempt to list or send messages for a conversation outside the actor's booking/studio relationship and confirm access is denied.
 7. Record the applied migration version, run the migration status check, and rehearse restoring the disposable database before promoting changes.
 
-These checks require a live Postgres/Supabase environment and are intentionally not replaced with a fake integration harness in the local Vitest suite.
+Checks 1 to 6 run automatically against a disposable database. Check 7 still has to be done on the hosted project.

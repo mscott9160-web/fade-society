@@ -1,20 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
-import type { ProviderAvailabilitySlot } from "../src/domain/models";
-import { createSupabaseAvailabilityRepository } from "../src/data/supabase-availability-repository";
+import {
+  createSupabaseAvailabilityRepository,
+  type AvailabilityClient,
+} from "../src/data/supabase-availability-repository";
 
-type AvailabilityRpcClient = {
-  rpc: (
-    name: string,
-    args: Record<string, unknown>,
-  ) => Promise<{
-    data: ProviderAvailabilitySlot[] | null;
-    error: Error | null;
-  }>;
-};
+type Rows = Awaited<ReturnType<AvailabilityClient["rpc"]>>["data"];
 
-function makeClient(data: ProviderAvailabilitySlot[] | null = [], error: Error | null = null) {
+function makeClient(data: Rows = [], error: Error | null = null) {
   const rpc = vi.fn().mockResolvedValue({ data, error });
-  return { client: { rpc } as unknown as AvailabilityRpcClient, rpc };
+  return { client: { rpc } as unknown as AvailabilityClient, rpc };
 }
 
 describe("Supabase availability repository", () => {
@@ -25,16 +19,27 @@ describe("Supabase availability repository", () => {
         barber_id: "barber-1",
         starts_at: "2026-08-24T10:00:00Z",
         ends_at: "2026-08-24T11:00:00Z",
-        available: true,
-      } as unknown as ProviderAvailabilitySlot,
+        available: false,
+        booked: true,
+      },
     ]);
     const repository = createSupabaseAvailabilityRepository(client);
-    await repository.listProviderSlots(
+    const listed = await repository.listProviderSlots(
       "user-1",
       "barber-1",
       "2026-08-24T00:00:00Z",
       "2026-08-25T00:00:00Z",
     );
+    expect(listed).toEqual([
+      {
+        id: "slot-1",
+        barberId: "barber-1",
+        startsAt: "2026-08-24T10:00:00Z",
+        endsAt: "2026-08-24T11:00:00Z",
+        available: false,
+        booked: true,
+      },
+    ]);
     await repository.addProviderSlot(
       "user-1",
       "barber-1",
@@ -42,6 +47,7 @@ describe("Supabase availability repository", () => {
       "2026-08-24T11:00:00Z",
     );
     await repository.removeProviderSlot("user-1", "slot-1");
+    await repository.reopenProviderSlot("user-1", "slot-1");
     expect(rpc).toHaveBeenNthCalledWith(1, "list_provider_availability", {
       p_barber_id: "barber-1",
       p_from: "2026-08-24T00:00:00Z",
@@ -53,6 +59,7 @@ describe("Supabase availability repository", () => {
       p_ends_at: "2026-08-24T11:00:00Z",
     });
     expect(rpc).toHaveBeenNthCalledWith(3, "remove_provider_availability", { p_slot_id: "slot-1" });
+    expect(rpc).toHaveBeenNthCalledWith(4, "reopen_provider_availability", { p_slot_id: "slot-1" });
   });
 
   it("propagates RPC errors and rejects empty mutations", async () => {

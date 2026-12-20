@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { showAlert } from "@/components/app-alert";
+import { confirmDecline } from "@/components/confirm-decline";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { formatBookingDate, getLocalDateKey, getRelativeDateLabel } from "@/domain/date";
@@ -67,13 +68,17 @@ export default function TodayScreen() {
     }
   }
 
-  async function review(id: string, status: "confirmed" | "declined" | "completed" | "no_show") {
+  async function review(
+    id: string,
+    status: "confirmed" | "declined" | "completed" | "no_show",
+    keepTimeOpen = false,
+  ) {
     setActionError(null);
     setActionMessage(null);
     setUpdatingId(id);
     try {
       await Promise.race([
-        updateBookingStatus(id, status),
+        updateBookingStatus(id, status, keepTimeOpen),
         new Promise<never>((_, reject) =>
           setTimeout(
             () => reject(new Error("The booking update is taking too long. Please try again.")),
@@ -250,7 +255,11 @@ function BookingCard({
 }: {
   booking: ReturnType<typeof useAppStore>["bookings"][number];
   updating: boolean;
-  onReview: (id: string, status: "confirmed" | "declined" | "completed" | "no_show") => void;
+  onReview: (
+    id: string,
+    status: "confirmed" | "declined" | "completed" | "no_show",
+    keepTimeOpen?: boolean,
+  ) => void;
   onOpen: () => void;
   styles: ReturnType<typeof createStyles>;
   statusColors: ReturnType<typeof useCustomerTheme>["statusColors"];
@@ -311,10 +320,14 @@ function BookingCard({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Decline ${booking.customerName ?? "customer"}'s ${booking.serviceName} appointment at ${formatBookingDate(booking.startsAt)}`}
-            accessibilityHint="Declines this appointment for the customer."
+            accessibilityHint="Asks whether to keep this time open, then declines the appointment."
             accessibilityState={{ disabled: updating, busy: updating }}
             disabled={updating}
-            onPress={() => onReview(booking.id, "declined")}
+            onPress={() =>
+              confirmDecline(formatBookingDate(booking.startsAt), (keepTimeOpen) =>
+                onReview(booking.id, "declined", keepTimeOpen),
+              )
+            }
             style={styles.decline}
           >
             <Text style={styles.declineText}>{updating ? "Submitting..." : "Decline"}</Text>

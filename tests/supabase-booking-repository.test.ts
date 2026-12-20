@@ -227,7 +227,7 @@ describe("Supabase booking repository", () => {
   });
 
   it("sends provider status changes through the server-authoritative RPC", async () => {
-    const { client, calls } = makeClient([bookingRow], [{ id: "booking-1" }]);
+    const { client, calls } = makeClient([], [bookingRow]);
     await expect(
       createSupabaseBookingRepository(client).updateStatus("barber-1", "booking-1", "completed"),
     ).resolves.toMatchObject({ id: "booking-1" });
@@ -238,6 +238,7 @@ describe("Supabase booking repository", () => {
         {
           p_booking_id: "booking-1",
           p_status: "completed",
+          p_keep_time_open: false,
         },
       ],
     });

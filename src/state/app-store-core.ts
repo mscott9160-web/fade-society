@@ -135,7 +135,9 @@ export function isSlotTaken(
     (booking) =>
       booking.id !== exceptId &&
       booking.barberId === barberId &&
-      (booking.status === "pending" || booking.status === "confirmed") &&
+      (booking.status === "pending" ||
+        booking.status === "confirmed" ||
+        (booking.status === "declined" && booking.timeClosed === true)) &&
       new Date(booking.startsAt).getTime() === time,
   );
 }
@@ -151,7 +153,7 @@ function assertSlotOpen(
   if (!(new Date(startsAt).getTime() > now.getTime()))
     throw new Error("Choose an appointment time in the future.");
   if (isSlotTaken(bookings, barberId, startsAt, exceptId))
-    throw new Error("That time is already booked. Please choose another time.");
+    throw new Error("That time is not available. Please choose another time.");
 }
 
 export function addBooking(
@@ -179,6 +181,7 @@ export function updateBookingStatus(
   bookings: Booking[],
   id: string,
   status: BookingStatus,
+  closeTime = false,
 ): Booking[] {
   return bookings.map((booking) => {
     if (booking.id !== id) return booking;
@@ -186,7 +189,10 @@ export function updateBookingStatus(
       (booking.status === "pending" &&
         ["confirmed", "cancelled", "declined", "failed"].includes(status)) ||
       (booking.status === "confirmed" && ["completed", "no_show", "cancelled"].includes(status));
-    return allowed ? { ...booking, status } : booking;
+    if (!allowed) return booking;
+    return status === "declined" && closeTime
+      ? { ...booking, status, timeClosed: true }
+      : { ...booking, status };
   });
 }
 

@@ -12,6 +12,14 @@ name: Back navigation and dark mode
       platform: iOS
     commands:
       - assertVisible: "Messages, tab, 4 of 5"
+# An overloaded test Mac can drop this first tap. Try once more, and leave a screenshot so the
+# retry is reported and not hidden.
+- runFlow:
+    when:
+      notVisible: "Contact Fade Society support"
+    commands:
+      - takeScreenshot: 00-messages-tap-ignored
+      - tapOn: "Messages(, tab.*)?"
 - tapOn: "Conversation with Marcus J..*"
 - tapOn: "Back to messages"
 - assertVisible: "Contact Fade Society support"
