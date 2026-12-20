@@ -17,6 +17,7 @@ export default function ConversationScreen() {
   const { messages, bookings, messageLoading, messageError, sendMessage, markMessagesRead } =
     useAppStore();
   const theme = useCustomerTheme();
+  const styles = createStyles(theme);
   const [draft, setDraft] = useState("");
   const [sendError, setSendError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -180,37 +181,43 @@ export default function ConversationScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#F5F0EA" },
-  container: { flex: 1, padding: 18 },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    minHeight: 48,
-  },
-  headerButton: { minWidth: 44, minHeight: 44, justifyContent: "center" },
-  title: { color: "#171717", fontSize: 20, fontWeight: "800" },
-  back: { color: "#8A6A3A", fontWeight: "800" },
-  report: { color: "#B93A2F", fontWeight: "800" },
-  context: { borderRadius: 12, padding: 12, marginTop: 8 },
-  contextTitle: { fontWeight: "800" },
-  contextText: { marginTop: 4 },
-  state: { marginTop: 12 },
-  thread: { paddingVertical: 18, gap: 10 },
-  message: { alignSelf: "flex-start", borderRadius: 14, padding: 12, maxWidth: "86%" },
-  body: { color: "#171717" },
-  time: { color: "#8A8178", fontSize: 11, marginTop: 5 },
-  error: { marginBottom: 8 },
-  composer: { flexDirection: "row", alignItems: "center", gap: 8, paddingBottom: 8 },
-  input: { flex: 1, minHeight: 46, borderRadius: 12, paddingHorizontal: 12 },
-  send: {
-    minHeight: 46,
-    justifyContent: "center",
-    paddingHorizontal: 14,
-    borderRadius: 12,
-    backgroundColor: "#171717",
-  },
-  sendText: { color: "#FFF", fontWeight: "800" },
-  disabled: { opacity: 0.45 },
-});
+function createStyles(theme: ReturnType<typeof useCustomerTheme>) {
+  return StyleSheet.create({
+    safeArea: { flex: 1, backgroundColor: theme.background },
+    container: { flex: 1, padding: 18 },
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      minHeight: 48,
+    },
+    headerButton: { minWidth: 44, minHeight: 44, justifyContent: "center" },
+    title: { color: theme.text, fontSize: 20 * theme.textScale, fontWeight: "800" },
+    back: { color: theme.accent, fontWeight: "800", fontSize: 14 * theme.textScale },
+    report: {
+      color: theme.statusColors.negative,
+      fontWeight: "800",
+      fontSize: 14 * theme.textScale,
+    },
+    context: { borderRadius: 12, padding: 12, marginTop: 8 },
+    contextTitle: { fontWeight: "800" },
+    contextText: { marginTop: 4 },
+    state: { marginTop: 12 },
+    thread: { paddingVertical: 18, gap: 10 },
+    message: { alignSelf: "flex-start", borderRadius: 14, padding: 12, maxWidth: "86%" },
+    body: { color: theme.text, fontSize: 14 * theme.textScale },
+    time: { color: theme.secondaryText, fontSize: 11 * theme.textScale, marginTop: 5 },
+    error: { marginBottom: 8 },
+    composer: { flexDirection: "row", alignItems: "center", gap: 8, paddingBottom: 8 },
+    input: { flex: 1, minHeight: 46, borderRadius: 12, paddingHorizontal: 12 },
+    send: {
+      minHeight: 46,
+      justifyContent: "center",
+      paddingHorizontal: 14,
+      borderRadius: 12,
+      backgroundColor: theme.inverseSurface,
+    },
+    sendText: { color: theme.inverseText, fontWeight: "800", fontSize: 14 * theme.textScale },
+    disabled: { opacity: 0.45 },
+  });
+}

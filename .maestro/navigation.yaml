@@ -1,0 +1,42 @@
+appId: com.developerfromspace.fadesociety
+name: Back navigation and dark mode
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Book your next cut."
+    timeout: 60000
+- tapOn: "Messages(, tab.*)?"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible: "Messages, tab, 4 of 5"
+- tapOn: "Conversation with Marcus J..*"
+- tapOn: "Back to messages"
+- assertVisible: "Contact Fade Society support"
+- tapOn: "Profile(, tab.*)?"
+# Do not center this button: the page is too short to move it, so the swipes never end.
+- scrollUntilVisible:
+    element: "Open settings"
+- tapOn: "Open settings"
+- tapOn:
+    id: "Dark mode switch"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          id: "Dark mode switch"
+          text: "1"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          id: "Dark mode switch"
+          checked: true
+- takeScreenshot: 04-settings-dark
+- tapOn: "Back to profile"
+- assertVisible: "Booking summary"
+- takeScreenshot: 05-profile-dark

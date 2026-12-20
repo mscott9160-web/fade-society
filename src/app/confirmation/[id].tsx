@@ -175,7 +175,7 @@ function createStyles(theme: ReturnType<typeof useCustomerTheme>) {
       alignItems: "center",
       marginTop: 18,
     },
-    check: { color: theme.accent, fontSize: scaled(38), fontWeight: "800" },
+    check: { color: theme.inverseAccent, fontSize: scaled(38), fontWeight: "800" },
     successTitle: {
       color: theme.inverseText,
       fontSize: scaled(23),
@@ -183,7 +183,7 @@ function createStyles(theme: ReturnType<typeof useCustomerTheme>) {
       marginTop: 8,
     },
     successCopy: {
-      color: theme.secondaryText,
+      color: theme.inverseText,
       textAlign: "center",
       fontSize: scaled(14),
       lineHeight: scaled(20),

@@ -10,6 +10,7 @@ export type CustomerThemeTokens = {
   accent: string;
   inverseSurface: string;
   inverseText: string;
+  inverseAccent: string;
   statusColors: Record<BookingStatusTone, string>;
   textScale: number;
 };
@@ -27,6 +28,7 @@ export function getCustomerThemeTokens(
       accent: "#D9B778",
       inverseSurface: "#F5F0EA",
       inverseText: "#171717",
+      inverseAccent: "#7A5C30",
       statusColors: {
         positive: "#70D19A",
         informative: "#83B8E8",
@@ -46,6 +48,7 @@ export function getCustomerThemeTokens(
     accent: "#8A6A3A",
     inverseSurface: "#171717",
     inverseText: "#FFF",
+    inverseAccent: "#D9B778",
     statusColors: {
       positive: "#1E7A4B",
       informative: "#2D6A9F",

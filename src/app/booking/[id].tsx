@@ -342,8 +342,8 @@ function createStyles(theme: ReturnType<typeof useCustomerTheme>) {
       paddingHorizontal: 12,
     },
     declineText: { color: theme.text, fontWeight: "800", fontSize: scaled(14) },
-    error: { color: "#A33A2B", lineHeight: scaled(20), marginTop: 12 },
-    success: { color: "#28734A", lineHeight: scaled(20), marginTop: 12 },
+    error: { color: theme.statusColors.negative, lineHeight: scaled(20), marginTop: 12 },
+    success: { color: theme.statusColors.positive, lineHeight: scaled(20), marginTop: 12 },
     readOnly: {
       color: theme.secondaryText,
       fontSize: scaled(13),
@@ -358,7 +358,7 @@ function createStyles(theme: ReturnType<typeof useCustomerTheme>) {
     },
     conversationTitle: { color: theme.inverseText, fontSize: scaled(16), fontWeight: "800" },
     conversationText: {
-      color: theme.accent,
+      color: theme.inverseAccent,
       fontSize: scaled(14),
       fontWeight: "700",
       marginTop: 5,
