@@ -36,6 +36,7 @@ yarn-error.*
 
 # Supabase CLI local metadata
 supabase/.temp/
+supabase/.branches/
 
 # typescript
 *.tsbuildinfo

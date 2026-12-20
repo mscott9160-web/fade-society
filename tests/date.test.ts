@@ -62,6 +62,12 @@ describe("web date and time inputs", () => {
     expect(parseInputValue("09:30", "time", base)).toEqual(new Date(2026, 0, 31, 9, 30));
   });
 
+  it("keeps the date while a year is being typed", () => {
+    // Typing 2026 digit by digit passes through year 2. Browsers clear a date without four year digits.
+    const partial = parseInputValue("0002-12-22", "date", new Date(2026, 11, 20, 12, 2));
+    expect(toInputValue(partial!, "date")).toBe("0002-12-22");
+  });
+
   it("ignores cleared inputs", () => {
     expect(parseInputValue("", "date", base)).toBeNull();
     expect(parseInputValue("", "time", base)).toBeNull();
