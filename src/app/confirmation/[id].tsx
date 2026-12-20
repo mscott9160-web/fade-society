@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { formatBookingDate } from "@/domain/date";
 import { useAppStore } from "@/state/app-store";
 import { getDataMode } from "@/data/supabase-client";
+import { useBookingTimeZone } from "@/hooks/use-booking-time-zone";
 import { useCustomerTheme } from "@/hooks/use-customer-theme";
 import { presentBookingStatus } from "@/domain/booking-status";
 import { getErrorMessage } from "@/domain/error";
@@ -16,6 +17,7 @@ export default function ConfirmationScreen() {
   const router = useRouter();
   const theme = useCustomerTheme();
   const styles = createStyles(theme);
+  const bookingTimeZone = useBookingTimeZone();
   const { bookings, hydrated, bookingLoading, bookingError, getBooking } = useAppStore();
   const [loadedBooking, setLoadedBooking] = React.useState<(typeof bookings)[number] | null>(null);
   const [lookupLoading, setLookupLoading] = React.useState(false);
@@ -124,7 +126,9 @@ export default function ConfirmationScreen() {
           <Text style={styles.detail}>
             {booking.barberName} / {booking.studioName}
           </Text>
-          <Text style={styles.detail}>{formatBookingDate(booking.startsAt)}</Text>
+          <Text style={styles.detail}>
+            {formatBookingDate(booking.startsAt, bookingTimeZone(booking))}
+          </Text>
           <Text style={styles.detail}>{booking.studioName}</Text>
           <Text style={styles.detail}>Price: ${booking.price}</Text>
           <Text style={styles.policy}>Cancellation policy: {booking.cancellationPolicy}</Text>

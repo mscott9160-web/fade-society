@@ -4,7 +4,9 @@ import { showAlert } from "@/components/app-alert";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAppStore } from "@/state/app-store";
+import { useBookingTimeZone } from "@/hooks/use-booking-time-zone";
 import { useCustomerTheme } from "@/hooks/use-customer-theme";
+import { formatBookingDate } from "@/domain/date";
 import { getErrorMessage } from "@/domain/error";
 
 export default function ConversationScreen() {
@@ -18,6 +20,7 @@ export default function ConversationScreen() {
     useAppStore();
   const theme = useCustomerTheme();
   const styles = createStyles(theme);
+  const bookingTimeZone = useBookingTimeZone();
   const [draft, setDraft] = useState("");
   const [sendError, setSendError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -94,11 +97,7 @@ export default function ConversationScreen() {
           <View style={[styles.context, { backgroundColor: theme.surface }]}>
             <Text style={[styles.contextTitle, { color: theme.text }]}>{booking.serviceName}</Text>
             <Text style={[styles.contextText, { color: theme.secondaryText }]}>
-              {booking.studioName} ·{" "}
-              {new Date(booking.startsAt).toLocaleString([], {
-                dateStyle: "medium",
-                timeStyle: "short",
-              })}
+              {booking.studioName} · {formatBookingDate(booking.startsAt, bookingTimeZone(booking))}
             </Text>
           </View>
         )}

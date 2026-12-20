@@ -4,6 +4,7 @@ import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getBarberProfile, services as localServices } from "@/domain/catalog";
 import { formatBookingDate, groupBookingTimes, makeDemoSlots } from "@/domain/date";
+import { zoneLabel } from "@/domain/time-zone";
 import { useAppStore } from "@/state/app-store";
 import { isSlotTaken } from "@/state/app-store-core";
 import type { Service } from "@/domain/models";
@@ -112,7 +113,9 @@ function BookingFlow({ barberId }: { barberId?: string }) {
     );
   }
   const currentProfile = profile;
-  const groupedTimes = groupBookingTimes(times);
+  const timeZone = profile.studio.timeZone;
+  const groupedTimes = groupBookingTimes(times, timeZone);
+  const shopZone = times.length > 0 ? zoneLabel(times[0], timeZone) : "";
 
   function chooseService(service: Service) {
     setSelectedService(service);
@@ -177,13 +180,16 @@ function BookingFlow({ barberId }: { barberId?: string }) {
           <View style={styles.avatar} />
           <Text style={[styles.title, styles.profileTitle]}>{profile.barber.name}</Text>
           <Text style={[styles.meta, styles.profileMeta]}>
-            {profile.studio.name} •{" "}
-            {profile.barber.rating > 0 ? `${profile.barber.rating} stars` : "Rating unavailable"}
+            {[profile.studio.name, profile.barber.rating > 0 && `${profile.barber.rating} stars`]
+              .filter(Boolean)
+              .join(" • ")}
           </Text>
           <Text style={[styles.meta, styles.profileMeta]}>
-            {profile.studio.address} • {profile.studio.distance || "Distance unavailable"}
+            {[profile.studio.address, profile.studio.distance].filter(Boolean).join(" • ")}
           </Text>
-          <Text style={styles.specialty}>{profile.barber.specialty}</Text>
+          {profile.barber.specialty !== "" && (
+            <Text style={styles.specialty}>{profile.barber.specialty}</Text>
+          )}
         </View>
 
         {catalogLoading || loading ? (
@@ -227,6 +233,9 @@ function BookingFlow({ barberId }: { barberId?: string }) {
             <Text style={styles.copy}>
               Select an available appointment for {selectedService?.name}.
             </Text>
+            {shopZone !== "" && (
+              <Text style={styles.copy}>Times are local to the shop ({shopZone}).</Text>
+            )}
             {groupedTimes.length === 0 ? (
               <Text style={styles.copy}>No availability is currently listed.</Text>
             ) : (
@@ -270,7 +279,7 @@ function BookingFlow({ barberId }: { barberId?: string }) {
             <View style={styles.review}>
               <Text style={styles.rowTitle}>{selectedService.name}</Text>
               <Text style={styles.meta}>{selectedService.durationMinutes} minutes</Text>
-              <Text style={styles.meta}>{formatBookingDate(selectedTime)}</Text>
+              <Text style={styles.meta}>{formatBookingDate(selectedTime, timeZone)}</Text>
               <Text style={styles.meta}>
                 {profile.studio.name} • {profile.studio.address}
               </Text>

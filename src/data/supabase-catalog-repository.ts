@@ -1,5 +1,6 @@
 import type { AvailabilitySlot, Barber, Service, Studio } from "@/domain/models";
 import type { CatalogRepository } from "./repositories";
+import { cleanTimeZone } from "../domain/time-zone";
 import { getSupabaseClient } from "./supabase-client";
 
 type QueryResult<Row> = {
@@ -23,6 +24,7 @@ type StudioRow = {
   id: string;
   name: string;
   address: string;
+  timezone?: string | null;
 };
 
 type BarberRow = {
@@ -72,7 +74,8 @@ function mapStudio(row: StudioRow): Studio {
     name: row.name,
     address: row.address,
     // Distance and rating are not stored in the current schema; do not use local seed values here.
-    distance: "Unavailable",
+    distance: "",
+    timeZone: cleanTimeZone(row.timezone),
     rating: 0,
   };
 }
@@ -82,7 +85,7 @@ function mapBarber(row: BarberRow): Barber {
     id: row.id,
     name: getDisplayName(row.users),
     studioId: row.studio_id,
-    specialty: row.specialty ?? "Not specified",
+    specialty: row.specialty ?? "",
     // Ratings are not stored in the current schema; zero means unavailable, not a live rating.
     rating: 0,
   };
@@ -113,7 +116,9 @@ export function createSupabaseCatalogRepository(client?: CatalogClient | null): 
 
   return {
     listStudios: async () => {
-      const result = await supabase().from<StudioRow>("studios").select("id, name, address");
+      const result = await supabase()
+        .from<StudioRow>("studios")
+        .select("id, name, address, timezone");
       throwIfError(result.error);
       return (result.data ?? []).map(mapStudio);
     },

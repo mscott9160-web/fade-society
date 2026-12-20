@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getDataMode } from "@/data/supabase-client";
 import { barbers as localBarbers, studios as localStudios } from "@/domain/catalog";
@@ -10,12 +10,14 @@ import { useCustomerTheme } from "@/hooks/use-customer-theme";
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { barbers, studios, catalogLoading, catalogError, refreshCatalog } = useAppStore();
+  const { barbers, studios, catalogLoading, catalogError, refreshCatalog, role } = useAppStore();
   const theme = useCustomerTheme();
   const styles = createStyles(theme);
   const live = getDataMode() === "supabase";
   const visibleBarbers = live ? barbers : localBarbers;
   const visibleStudios = live ? studios : localStudios;
+  // This page is for clients. Barbers, owners and admins start at their schedule.
+  if (role !== "customer") return <Redirect href="/today" />;
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <ScrollView contentContainerStyle={styles.container}>

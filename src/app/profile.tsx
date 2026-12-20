@@ -4,6 +4,9 @@ import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAppStore } from "@/state/app-store";
 import { getDataMode } from "@/data/supabase-client";
+import { getLocalDateKey } from "@/domain/date";
+import type { Booking } from "@/domain/models";
+import { useBookingTimeZone } from "@/hooks/use-booking-time-zone";
 import { useCustomerTheme } from "@/hooks/use-customer-theme";
 
 export default function ProfileScreen() {
@@ -11,6 +14,7 @@ export default function ProfileScreen() {
   const { bookings, currentUser, resetDemoData, role, barbers, studios } = useAppStore();
   const theme = useCustomerTheme();
   const styles = createStyles(theme);
+  const bookingTimeZone = useBookingTimeZone();
   const localMode = getDataMode() === "local";
   const providerMode = role !== "customer";
   const confirmed = bookings.filter((booking) => booking.status !== "cancelled").length;
@@ -21,17 +25,13 @@ export default function ProfileScreen() {
   const studioId = providerBarber?.studioId ?? bookings[0]?.studioId;
   const studio = studioId ? studios.find((item) => item.id === studioId) : undefined;
   const today = new Date();
-  const isToday = (value: string) => {
-    const date = new Date(value);
-    return (
-      date.getFullYear() === today.getFullYear() &&
-      date.getMonth() === today.getMonth() &&
-      date.getDate() === today.getDate()
-    );
+  const isToday = (booking: Booking) => {
+    const timeZone = bookingTimeZone(booking);
+    return getLocalDateKey(booking.startsAt, timeZone) === getLocalDateKey(today, timeZone);
   };
   const pending = bookings.filter((booking) => booking.status === "pending").length;
   const todayCount = bookings.filter(
-    (booking) => isToday(booking.startsAt) && booking.status !== "cancelled",
+    (booking) => isToday(booking) && booking.status !== "cancelled",
   ).length;
   const upcoming = bookings.filter(
     (booking) =>

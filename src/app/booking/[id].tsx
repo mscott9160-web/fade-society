@@ -6,6 +6,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { formatBookingDate } from "@/domain/date";
 import { presentBookingStatus } from "@/domain/booking-status";
+import { useBookingTimeZone } from "@/hooks/use-booking-time-zone";
 import { useCustomerTheme } from "@/hooks/use-customer-theme";
 import { useAppStore } from "@/state/app-store";
 import { getErrorMessage } from "@/domain/error";
@@ -17,6 +18,7 @@ export default function ProviderBookingDetailsScreen() {
   const router = useRouter();
   const theme = useCustomerTheme();
   const styles = createStyles(theme);
+  const bookingTimeZone = useBookingTimeZone();
   const { role, bookings, messages, listServices, updateBookingStatus } = useAppStore();
   const booking = bookings.find((item) => item.id === id);
   const [duration, setDuration] = useState<number | null>(null);
@@ -71,7 +73,7 @@ export default function ProviderBookingDetailsScreen() {
   const status = presentBookingStatus(booking.status);
   const conversation = messages.find((message) => message.bookingId === booking.id);
   const bookingId = booking.id;
-  const startsAt = booking.startsAt;
+  const when = formatBookingDate(booking.startsAt, bookingTimeZone(booking));
   async function updateStatus(
     nextStatus: "confirmed" | "declined" | "completed" | "no_show",
     keepTimeOpen = false,
@@ -131,7 +133,7 @@ export default function ProviderBookingDetailsScreen() {
         <Text accessibilityRole="header" style={styles.title}>
           {booking.customerName ?? "Customer"}
         </Text>
-        <Text style={styles.subtitle}>{formatBookingDate(booking.startsAt)}</Text>
+        <Text style={styles.subtitle}>{when}</Text>
         <View style={styles.card}>
           <Detail label="Confirmation code" value={booking.confirmationCode} styles={styles} />
           <Detail label="Service" value={booking.serviceName} styles={styles} />
@@ -141,17 +143,13 @@ export default function ProviderBookingDetailsScreen() {
               serviceLoading
                 ? "Loading service details..."
                 : duration === null
-                  ? "Unavailable"
+                  ? "Not listed"
                   : `${duration} minutes`
             }
             styles={styles}
           />
           <Detail label="Price" value={`$${booking.price}`} styles={styles} />
-          <Detail
-            label="Appointment time"
-            value={formatBookingDate(booking.startsAt)}
-            styles={styles}
-          />
+          <Detail label="Appointment time" value={when} styles={styles} />
           <Detail label="Studio" value={booking.studioName} styles={styles} />
           <Detail
             label="Status"
@@ -189,7 +187,7 @@ export default function ProviderBookingDetailsScreen() {
               disabled={updating}
               accessibilityHint="Asks whether to keep this time open, then declines the appointment."
               onPress={() =>
-                confirmDecline(formatBookingDate(startsAt), (keepTimeOpen) => {
+                confirmDecline(when, (keepTimeOpen) => {
                   void updateStatus("declined", keepTimeOpen);
                 })
               }

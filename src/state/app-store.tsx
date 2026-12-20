@@ -35,6 +35,7 @@ import {
   updateBookingTime,
   validatePersistedState,
 } from "./app-store-core";
+import { CANCELLATION_POLICY } from "@/domain/cancellation";
 import { services as localServices } from "@/domain/catalog";
 import { getDataMode } from "@/data/supabase-client";
 import { createSupabaseRepositories } from "@/data/repository-factory";
@@ -439,7 +440,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         if (getDataMode() !== "local") throw new Error("Use createBooking for Supabase bookings");
         const next = addBooking(bookings, {
           ...booking,
-          cancellationPolicy: "Free cancellation up to 24 hours before your appointment.",
+          cancellationPolicy: CANCELLATION_POLICY,
         });
         setBookings(next);
         return next[next.length - 1].id;

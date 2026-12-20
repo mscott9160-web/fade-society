@@ -1,17 +1,22 @@
-export function formatBookingDate(startsAt: string) {
+import { toWallClock, zoneLabel } from "./time-zone";
+
+/** Shows the shop's time. Adds the zone, such as "CST", when the device is on a different time. */
+export function formatBookingDate(startsAt: string, timeZone?: string) {
   const date = new Date(startsAt);
   if (Number.isNaN(date.getTime())) return "Date unavailable";
-  return date.toLocaleString(undefined, {
+  const text = date.toLocaleString(undefined, {
+    timeZone,
     weekday: "short",
     month: "short",
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
   });
+  return `${text} ${zoneLabel(date, timeZone)}`.trim();
 }
 
-export function getLocalDateKey(startsAt: string | Date) {
-  const date = startsAt instanceof Date ? startsAt : new Date(startsAt);
+export function getLocalDateKey(startsAt: string | Date, timeZone?: string) {
+  const date = toWallClock(new Date(startsAt), timeZone);
   if (Number.isNaN(date.getTime())) return null;
   return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
 }
@@ -33,7 +38,7 @@ export type DateTimeGroup = {
   times: { value: string; label: string }[];
 };
 
-export function groupBookingTimes(startsAtValues: string[]): DateTimeGroup[] {
+export function groupBookingTimes(startsAtValues: string[], timeZone?: string): DateTimeGroup[] {
   const groups = new Map<string, DateTimeGroup>();
 
   startsAtValues
@@ -41,12 +46,13 @@ export function groupBookingTimes(startsAtValues: string[]): DateTimeGroup[] {
     .filter(({ date }) => !Number.isNaN(date.getTime()))
     .sort((left, right) => left.date.getTime() - right.date.getTime())
     .forEach(({ value, date }) => {
-      const dateKey = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+      const dateKey = getLocalDateKey(date, timeZone)!;
       let group = groups.get(dateKey);
       if (!group) {
         group = {
           date: dateKey,
           label: date.toLocaleDateString(undefined, {
+            timeZone,
             weekday: "long",
             month: "short",
             day: "numeric",
@@ -57,7 +63,7 @@ export function groupBookingTimes(startsAtValues: string[]): DateTimeGroup[] {
       }
       group.times.push({
         value,
-        label: date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }),
+        label: date.toLocaleTimeString(undefined, { timeZone, hour: "numeric", minute: "2-digit" }),
       });
     });
 

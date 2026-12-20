@@ -1,11 +1,15 @@
 import type { Booking, BookingStatus } from "@/domain/models";
 import type { BookingRepository, CreateBookingInput } from "./repositories";
+import { CANCELLATION_POLICY } from "../domain/cancellation";
+import { cleanTimeZone } from "../domain/time-zone";
 import { getSupabaseClient } from "./supabase-client";
 
 const UNAVAILABLE = "Unavailable";
 const BOOKING_TIMEOUT_MS = 15000;
 const BOOKING_SELECT =
-  "id, customer_id, service_id, barber_id, studio_id, starts_at, price_cents, status, confirmation_code, services(name), customer:users!bookings_customer_id_fkey(display_name), barbers(users(display_name)), studios(name)";
+  "id, customer_id, service_id, barber_id, studio_id, starts_at, price_cents, status, confirmation_code, services(name), customer:users!bookings_customer_id_fkey(display_name), barbers(users(display_name)), studios(name, timezone)";
+
+type StudioRef = { name: string; timezone?: string | null };
 
 type BookingRow = {
   id: string;
@@ -23,7 +27,7 @@ type BookingRow = {
     | { users: { display_name: string } | { display_name: string }[] | null }
     | { users: { display_name: string } | { display_name: string }[] | null }[]
     | null;
-  studios: { name: string } | { name: string }[] | null;
+  studios: StudioRef | StudioRef[] | null;
 };
 
 type ProviderBookingRow = Omit<BookingRow, "services" | "customer" | "barbers" | "studios"> & {
@@ -103,11 +107,12 @@ function mapBooking(row: BookingRow): Booking {
     barberName: user?.display_name ?? UNAVAILABLE,
     studioId: row.studio_id,
     studioName: studio?.name ?? UNAVAILABLE,
+    timeZone: cleanTimeZone(studio?.timezone),
     startsAt: row.starts_at,
     confirmationCode: row.confirmation_code,
     status: row.status as BookingStatus,
     price: row.price_cents / 100,
-    cancellationPolicy: UNAVAILABLE,
+    cancellationPolicy: CANCELLATION_POLICY,
   };
 }
 
