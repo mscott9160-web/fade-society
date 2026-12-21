@@ -4,6 +4,7 @@ import {
   createSupabaseSessionRepository,
   isSessionEnded,
 } from "../src/data/supabase-session-repository";
+import { PasswordNotChangedError } from "../src/data/repositories";
 
 const authUser = { id: "user-1" } as SupabaseUser;
 
@@ -22,6 +23,16 @@ function createClient() {
     }),
   );
   const signOut = vi.fn(async () => ({ error: null }));
+  const resetPasswordForEmail = vi.fn(async (): Promise<{ error: Error | null }> => ({
+    error: null,
+  }));
+  const verifyOtp = vi.fn(
+    async (): Promise<{ data: { user: SupabaseUser | null }; error: Error | null }> => ({
+      data: { user: authUser },
+      error: null,
+    }),
+  );
+  const updateUser = vi.fn(async (): Promise<{ error: Error | null }> => ({ error: null }));
   const unsubscribe = vi.fn();
   const onAuthStateChange = vi.fn(
     (callback: (_event: string, session: { user: SupabaseUser } | null) => void) => ({
@@ -35,7 +46,16 @@ function createClient() {
     }> => ({ data: { display_name: "Morgan", role: "barber" }, error: null }),
   );
   const client = {
-    auth: { getUser, signInWithPassword, signUp, signOut, onAuthStateChange },
+    auth: {
+      getUser,
+      signInWithPassword,
+      signUp,
+      signOut,
+      onAuthStateChange,
+      resetPasswordForEmail,
+      verifyOtp,
+      updateUser,
+    },
     from: vi.fn(() => ({ select: vi.fn(() => ({ eq: vi.fn(() => ({ maybeSingle })) })) })),
   };
   return {
@@ -44,6 +64,9 @@ function createClient() {
     signInWithPassword,
     signUp,
     signOut,
+    resetPasswordForEmail,
+    verifyOtp,
+    updateUser,
     maybeSingle,
     onAuthStateChange,
     unsubscribe,
@@ -219,5 +242,56 @@ describe("Supabase session repository", () => {
     resolveOldProfile?.({ data: { display_name: "Morgan", role: "barber" }, error: null });
     await vi.waitFor(() => expect(listener).toHaveBeenCalledWith(null));
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for a reset code by email", async () => {
+    const { client, resetPasswordForEmail } = createClient();
+    await createSupabaseSessionRepository(client).requestPasswordReset("morgan@example.com");
+    expect(resetPasswordForEmail).toHaveBeenCalledWith("morgan@example.com");
+  });
+
+  it("checks the code, then sets the new password", async () => {
+    const { client, verifyOtp, updateUser, signOut } = createClient();
+    await createSupabaseSessionRepository(client).resetPassword({
+      email: "morgan@example.com",
+      code: "123456",
+      newPassword: "new-secret",
+    });
+    expect(verifyOtp).toHaveBeenCalledWith({
+      email: "morgan@example.com",
+      token: "123456",
+      type: "recovery",
+    });
+    expect(updateUser).toHaveBeenCalledWith({ password: "new-secret" });
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it("explains a wrong or expired code and changes nothing", async () => {
+    const { client, verifyOtp, updateUser } = createClient();
+    verifyOtp.mockResolvedValue({
+      data: { user: null },
+      error: Object.assign(new Error("Token has expired or is invalid"), { status: 403 }),
+    });
+    await expect(
+      createSupabaseSessionRepository(client).resetPassword({
+        email: "morgan@example.com",
+        code: "000000",
+        newPassword: "new-secret",
+      }),
+    ).rejects.toThrow("wrong or has expired");
+    expect(updateUser).not.toHaveBeenCalled();
+  });
+
+  it("signs back out when the new password is refused", async () => {
+    const { client, updateUser, signOut } = createClient();
+    updateUser.mockResolvedValue({
+      error: new Error("New password should be different from the old password."),
+    });
+    const error = await createSupabaseSessionRepository(client)
+      .resetPassword({ email: "morgan@example.com", code: "123456", newPassword: "same" })
+      .catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(PasswordNotChangedError);
+    expect(signOut).toHaveBeenCalledWith({ scope: "local" });
   });
 });

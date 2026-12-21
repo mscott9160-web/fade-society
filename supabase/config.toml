@@ -25,6 +25,14 @@ port = 28424
 
 [auth.email]
 enable_confirmations = false
+# Password reset sends a 6-digit code (not a link), so it works whichever device opens the email.
+otp_length = 6
+otp_expiry = 3600
+
+# The online project needs the same subject and body: Authentication > Emails > Reset password.
+[auth.email.template.recovery]
+subject = "Your Fade Society password reset code"
+content_path = "./supabase/templates/recovery.html"
 
 [analytics]
 enabled = false
