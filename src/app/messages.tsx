@@ -1,7 +1,7 @@
-import React from "react";
+import React, { useCallback } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { showAlert } from "@/components/app-alert";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAppStore } from "@/state/app-store";
 import { useCustomerTheme } from "@/hooks/use-customer-theme";
@@ -9,12 +9,19 @@ import { getDataMode } from "@/data/supabase-client";
 
 export default function MessagesScreen() {
   const router = useRouter();
-  const { messages, bookings, messageLoading, messageError, refreshMessages } = useAppStore();
+  const { messages, bookings, messageLoading, messageError, refreshMessages, role } = useAppStore();
   const theme = useCustomerTheme();
   const styles = createStyles(theme);
   const live = getDataMode() === "supabase";
   const threads = Array.from(
     new Map(messages.map((message) => [message.conversationId, message])).values(),
+  );
+
+  // Pick up conversations from bookings made since the list last loaded.
+  useFocusEffect(
+    useCallback(() => {
+      if (live) void refreshMessages().catch(() => undefined);
+    }, [live, refreshMessages]),
   );
 
   return (
@@ -26,7 +33,9 @@ export default function MessagesScreen() {
         <Text
           style={[styles.subtitle, { color: theme.secondaryText, fontSize: 14 * theme.textScale }]}
         >
-          Stay connected to your barber and studio.
+          {role === "customer"
+            ? "Stay connected to your barber and studio."
+            : "Talk with your clients about their appointments."}
         </Text>
         <Pressable
           accessibilityRole="button"
@@ -57,7 +66,7 @@ export default function MessagesScreen() {
             Contact Fade Society support
           </Text>
         </Pressable>
-        {live && messageLoading && (
+        {live && messageLoading && threads.length === 0 && (
           <Text accessibilityRole="alert" style={[styles.subtitle, { color: theme.secondaryText }]}>
             Loading conversations...
           </Text>
@@ -127,7 +136,9 @@ export default function MessagesScreen() {
                     { color: theme.secondaryText, fontSize: 14 * theme.textScale },
                   ]}
                 >
-                  {message.body || "No messages yet. Start the conversation."}
+                  {message.placeholder || !message.body
+                    ? "No messages yet. Start the conversation."
+                    : `${message.fromMe ? "You: " : ""}${message.body}`}
                 </Text>
               </View>
             </Pressable>

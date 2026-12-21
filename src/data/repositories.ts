@@ -72,6 +72,8 @@ export type AvailabilityRepository = {
 
 export type MessageRepository = {
   listThreads: (userId: string) => Promise<Message[]>;
+  /** Every message in one conversation, oldest first. */
+  listConversation: (userId: string, conversationId: string) => Promise<Message[]>;
   send: (
     userId: string,
     conversationId: string,

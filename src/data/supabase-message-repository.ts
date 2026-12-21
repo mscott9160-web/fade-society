@@ -6,6 +6,7 @@ type MessageRow = {
   id: string;
   conversation_id: string;
   booking_id?: string | null;
+  sender_id?: string | null;
   participant_id: string;
   participant_name: string;
   body: string;
@@ -45,19 +46,34 @@ export function createSupabaseMessageRepository(client?: MessageClient | null): 
     return result.data ?? [];
   };
   const api = () => requireClient(supabase);
-  const map = (row: MessageRow): Message => ({
-    id: row.id,
-    conversationId: row.conversation_id,
-    bookingId: row.booking_id ?? undefined,
-    participantId: row.participant_id,
-    participantName: row.participant_name,
-    body: row.body,
-    sentAt: row.created_at,
-    unread: row.unread,
-  });
+  // list_my_messages returns the conversation's own id in place of a message id
+  // when nobody has written yet, with a prompt as the body.
+  const map =
+    (userId: string) =>
+    (row: MessageRow): Message => ({
+      id: row.id,
+      conversationId: row.conversation_id,
+      bookingId: row.booking_id ?? undefined,
+      participantId: row.participant_id,
+      participantName: row.participant_name,
+      body: row.body,
+      sentAt: row.created_at,
+      unread: row.unread,
+      ...(row.sender_id ? { fromMe: row.sender_id === userId } : {}),
+      ...(row.id === row.conversation_id ? { placeholder: true } : {}),
+    });
   return {
-    listThreads: async () => (await call(api().rpc<MessageRow>("list_my_messages", {}))).map(map),
-    send: async (_userId, conversationId, body, idempotencyKey) => {
+    listThreads: async (userId) =>
+      (await call(api().rpc<MessageRow>("list_my_messages", {}))).map(map(userId)),
+    listConversation: async (userId, conversationId) =>
+      (
+        await call(
+          api().rpc<MessageRow>("list_conversation_messages", {
+            p_conversation_id: conversationId,
+          }),
+        )
+      ).map(map(userId)),
+    send: async (userId, conversationId, body, idempotencyKey) => {
       const rows = await call(
         api().rpc<MessageRow>("send_message", {
           p_conversation_id: conversationId,
@@ -66,7 +82,7 @@ export function createSupabaseMessageRepository(client?: MessageClient | null): 
         }),
       );
       if (!rows[0]) throw new Error("Send message RPC returned no message");
-      return map(rows[0]);
+      return map(userId)(rows[0]);
     },
     markRead: async (_userId, conversationId) => {
       await call(
