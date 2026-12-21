@@ -99,6 +99,32 @@ describe("Supabase message repository", () => {
     ).rejects.toThrow("rpc failed");
   });
 
+  it("loads a whole conversation and says who wrote each message", async () => {
+    const mocked = client([
+      { ...row, id: "m1", sender_id: "user-1", unread: false },
+      { ...row, id: "m2", sender_id: "barber-1" },
+    ]);
+    const loaded = await createSupabaseMessageRepository(mocked.value).listConversation(
+      "user-1",
+      "conversation-1",
+    );
+    expect(loaded.map((item) => [item.id, item.fromMe])).toEqual([
+      ["m1", true],
+      ["m2", false],
+    ]);
+    expect(mocked.calls).toEqual([
+      ["list_conversation_messages", { p_conversation_id: "conversation-1" }],
+    ]);
+  });
+
+  it("marks an inbox row for a conversation with no messages yet", async () => {
+    const mocked = client([
+      { ...row, id: "conversation-1", sender_id: "user-1", body: "Start a conversation." },
+    ]);
+    const [thread] = await createSupabaseMessageRepository(mocked.value).listThreads("user-1");
+    expect(thread.placeholder).toBe(true);
+  });
+
   it("rejects missing configuration and empty send responses", async () => {
     await expect(createSupabaseMessageRepository(null).listThreads("user-1")).rejects.toThrow(
       "Supabase is not configured",

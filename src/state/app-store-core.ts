@@ -113,10 +113,38 @@ export function appendMessage(
   messages: Message[],
   message: Omit<Message, "id" | "sentAt" | "unread">,
 ): Message[] {
+  return addSentMessage(messages, {
+    ...message,
+    id: `message-${Date.now()}`,
+    sentAt: new Date().toISOString(),
+    unread: false,
+    fromMe: true,
+  });
+}
+
+/** Adds a message the signed-in person just sent, dropping the "no messages yet" stand-in. */
+export function addSentMessage(messages: Message[], sent: Message): Message[] {
   return [
-    ...messages,
-    { ...message, id: `message-${Date.now()}`, sentAt: new Date().toISOString(), unread: false },
+    ...messages.filter(
+      (message) =>
+        message.id !== sent.id &&
+        !(message.placeholder && message.conversationId === sent.conversationId),
+    ),
+    { ...sent, fromMe: true },
   ];
+}
+
+/**
+ * Swaps one conversation's messages for the full history just loaded.
+ * An empty history keeps what is there, so the inbox entry and its stand-in stay.
+ */
+export function replaceConversation(
+  messages: Message[],
+  conversationId: string,
+  loaded: Message[],
+): Message[] {
+  if (loaded.length === 0) return messages;
+  return [...messages.filter((message) => message.conversationId !== conversationId), ...loaded];
 }
 
 export function markMessagesRead(messages: Message[], conversationId: string): Message[] {
