@@ -33,6 +33,7 @@ function createClient() {
     }),
   );
   const updateUser = vi.fn(async (): Promise<{ error: Error | null }> => ({ error: null }));
+  const rpc = vi.fn(async (): Promise<{ error: Error | null }> => ({ error: null }));
   const unsubscribe = vi.fn();
   const onAuthStateChange = vi.fn(
     (callback: (_event: string, session: { user: SupabaseUser } | null) => void) => ({
@@ -56,10 +57,12 @@ function createClient() {
       verifyOtp,
       updateUser,
     },
+    rpc,
     from: vi.fn(() => ({ select: vi.fn(() => ({ eq: vi.fn(() => ({ maybeSingle })) })) })),
   };
   return {
     client,
+    rpc,
     getUser,
     signInWithPassword,
     signUp,
@@ -293,5 +296,23 @@ describe("Supabase session repository", () => {
 
     expect(error).toBeInstanceOf(PasswordNotChangedError);
     expect(signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+
+  it("deletes the account, then forgets it on this device only", async () => {
+    const { client, rpc, signOut } = createClient();
+    await createSupabaseSessionRepository(client).deleteAccount();
+    expect(rpc).toHaveBeenCalledWith("delete_my_account");
+    expect(signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+
+  it("keeps the person signed in when deletion is refused", async () => {
+    const { client, rpc, signOut } = createClient();
+    rpc.mockResolvedValueOnce({
+      error: new Error("You still have upcoming appointments with clients."),
+    });
+    await expect(createSupabaseSessionRepository(client).deleteAccount()).rejects.toThrow(
+      /upcoming appointments/,
+    );
+    expect(signOut).not.toHaveBeenCalled();
   });
 });

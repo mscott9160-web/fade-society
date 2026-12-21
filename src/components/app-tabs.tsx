@@ -56,6 +56,7 @@ export default function AppTabs() {
       ))}
       <Tabs.Screen name="availability" options={{ href: null }} />
       <Tabs.Screen name="weekly-hours" options={{ href: null }} />
+      <Tabs.Screen name="delete-account" options={{ href: null }} />
       {(["today", "index", "find", "bookings", "messages", "profile"] as const)
         .filter(
           (name) =>

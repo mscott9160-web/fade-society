@@ -127,6 +127,8 @@ type AppStore = {
   signIn: (credentials: AuthCredentials) => Promise<AuthResult>;
   signUp: (credentials: AuthCredentials) => Promise<AuthResult>;
   signOut: () => Promise<void>;
+  /** Deletes the signed-in account for good, then signs out. See SessionRepository.deleteAccount. */
+  deleteAccount: () => Promise<void>;
   requestPasswordReset: (email: string) => Promise<void>;
   resetPassword: (input: PasswordResetInput) => Promise<void>;
   retryAuthBootstrap: () => Promise<void>;
@@ -705,6 +707,11 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
           setAuthError(getErrorMessage(error));
           throw error;
         }
+      },
+      deleteAccount: async () => {
+        if (getDataMode() === "local") throw new Error("Account deletion needs the live app.");
+        await createSupabaseRepositories().session.deleteAccount();
+        setAuthNotice("Your account was deleted.");
       },
       requestPasswordReset: async (email) => {
         if (getDataMode() === "local") return;

@@ -34,6 +34,7 @@ type SessionClient = {
     }) => Promise<{ data: { user: SupabaseUser | null }; error: Error | null }>;
     updateUser: (attributes: { password: string }) => Promise<{ error: Error | null }>;
   };
+  rpc: (name: "delete_my_account") => PromiseLike<{ error: Error | null }>;
   from: (table: string) => {
     select: (columns: string) => {
       eq: (
@@ -227,6 +228,12 @@ export function createSupabaseSessionRepository(client?: SessionClient | null): 
         await endSession();
         throw new PasswordNotChangedError(updated.error.message);
       }
+    },
+    deleteAccount: async () => {
+      const result = await requireClient().rpc("delete_my_account");
+      if (result.error) throw result.error;
+      // The account is gone, so the server can't sign it out; just forget it on this device.
+      await endSession();
     },
     updateRoleForDemo: async (role) => ({ id: "demo", displayName: "Demo", role }),
   };

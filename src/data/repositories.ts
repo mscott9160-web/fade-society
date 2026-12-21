@@ -126,5 +126,11 @@ export type SessionRepository = {
   requestPasswordReset: (email: string) => Promise<void>;
   /** Checks the emailed code, which signs the person in, then sets their new password. */
   resetPassword: (input: PasswordResetInput) => Promise<void>;
+  /**
+   * Deletes the signed-in account and its personal data, then signs out on this device.
+   * Refuses with a readable message when a barber has upcoming appointments or a shop
+   * would be left without an owner.
+   */
+  deleteAccount: () => Promise<void>;
   updateRoleForDemo: (role: Role) => Promise<User>;
 };
