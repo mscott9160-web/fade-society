@@ -5,6 +5,9 @@ import { cleanTimeZone } from "../domain/time-zone";
 import { getSupabaseClient } from "./supabase-client";
 
 const UNAVAILABLE = "Unavailable";
+// Past appointments outlive deleted accounts; the person's id is then null.
+export const DELETED_CLIENT = "Deleted client";
+export const FORMER_BARBER = "Former barber";
 const BOOKING_TIMEOUT_MS = 15000;
 const BOOKING_SELECT =
   "id, customer_id, service_id, barber_id, studio_id, starts_at, price_cents, status, confirmation_code, services(name), customer:users!bookings_customer_id_fkey(display_name), barbers(users(display_name)), studios(name, timezone)";
@@ -13,9 +16,9 @@ type StudioRef = { name: string; timezone?: string | null };
 
 type BookingRow = {
   id: string;
-  customer_id: string;
+  customer_id: string | null;
   service_id: string;
-  barber_id: string;
+  barber_id: string | null;
   studio_id: string;
   starts_at: string;
   price_cents: number;
@@ -100,11 +103,11 @@ function mapBooking(row: BookingRow): Booking {
 
   return {
     id: row.id,
-    customerName: customer?.display_name ?? UNAVAILABLE,
+    customerName: row.customer_id ? (customer?.display_name ?? UNAVAILABLE) : DELETED_CLIENT,
     serviceId: row.service_id,
     serviceName: service?.name ?? UNAVAILABLE,
-    barberId: row.barber_id,
-    barberName: user?.display_name ?? UNAVAILABLE,
+    barberId: row.barber_id ?? "",
+    barberName: row.barber_id ? (user?.display_name ?? UNAVAILABLE) : FORMER_BARBER,
     studioId: row.studio_id,
     studioName: studio?.name ?? UNAVAILABLE,
     timeZone: cleanTimeZone(studio?.timezone),

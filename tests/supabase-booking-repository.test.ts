@@ -44,6 +44,7 @@ function makeClient(
 
 const bookingRow = {
   id: "booking-1",
+  customer_id: "customer-1",
   service_id: "service-1",
   barber_id: "barber-1",
   studio_id: "studio-1",
@@ -242,6 +243,18 @@ describe("Supabase booking repository", () => {
           p_keep_time_open: false,
         },
       ],
+    });
+  });
+
+  it("names people whose accounts were deleted", async () => {
+    const { client } = makeClient([
+      { ...bookingRow, customer_id: null, barber_id: null, barbers: null },
+    ]);
+    const [booking] = await createSupabaseBookingRepository(client).listMine("caller-id");
+    expect(booking).toMatchObject({
+      customerName: "Deleted client",
+      barberName: "Former barber",
+      barberId: "",
     });
   });
 });

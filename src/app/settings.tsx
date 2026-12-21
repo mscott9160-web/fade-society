@@ -134,6 +134,15 @@ export default function SettingsScreen() {
           >
             <Text style={styles.signOutText}>{signingOut ? "Signing out..." : "Sign out"}</Text>
           </Pressable>
+          {getDataMode() === "supabase" && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push("/delete-account")}
+              style={styles.deleteLink}
+            >
+              <Text style={[styles.deleteLinkText, { fontSize: scaled(14) }]}>Delete account</Text>
+            </Pressable>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -238,5 +247,7 @@ function createStyles(theme: ReturnType<typeof useCustomerTheme>) {
       justifyContent: "center",
     },
     signOutText: { color: theme.inverseText, fontWeight: "800", fontSize: 14 * theme.textScale },
+    deleteLink: { alignItems: "center", justifyContent: "center", minHeight: 44, marginTop: 8 },
+    deleteLinkText: { color: theme.statusColors.negative, fontWeight: "800" },
   });
 }
