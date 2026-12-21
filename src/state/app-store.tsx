@@ -9,7 +9,6 @@ import React, {
 } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type {
-  AvailabilitySlot,
   Barber,
   Booking,
   BookingStatus,
@@ -20,6 +19,8 @@ import type {
   Service,
   Studio,
   User,
+  WeeklyHours,
+  WeeklySchedule,
   UserPreferences,
 } from "@/domain/models";
 import {
@@ -75,7 +76,19 @@ type AppStore = {
   createBooking: (input: CreateBookingInput, idempotencyKey: string) => Promise<Booking>;
   getBooking: (id: string) => Promise<Booking>;
   listServices: (barberId: string) => Promise<Service[]>;
-  listAvailability: (barberId: string, from: string, to: string) => Promise<AvailabilitySlot[]>;
+  /** Start times a client can book for one service. See ScheduleRepository.listOpenTimes. */
+  listOpenTimes: (
+    barberId: string,
+    serviceId: string,
+    ignoreBookingId?: string,
+  ) => Promise<string[]>;
+  getWeeklySchedule: (barberId: string) => Promise<WeeklySchedule>;
+  setWeeklyHours: (
+    barberId: string,
+    hours: WeeklyHours[],
+    bufferMinutes: number,
+  ) => Promise<WeeklySchedule>;
+  setDayOff: (barberId: string, day: string, off: boolean) => Promise<WeeklySchedule>;
   listProviderSlots: (
     barberId: string,
     from: string,
@@ -400,13 +413,28 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         : createSupabaseRepositories().catalog.listServices(barberId),
     [],
   );
-  const listAvailability = useCallback(
-    async (barberId: string, from: string, to: string) =>
+  const listOpenTimes = useCallback(
+    async (barberId: string, serviceId: string, ignoreBookingId?: string) =>
       getDataMode() === "local"
         ? []
-        : createSupabaseRepositories().catalog.listAvailability(barberId, from, to),
+        : createSupabaseRepositories().schedule.listOpenTimes(barberId, serviceId, ignoreBookingId),
     [],
   );
+  const getWeeklySchedule = useCallback(async (barberId: string) => {
+    if (getDataMode() === "local") throw new Error("Weekly hours need the live app.");
+    return createSupabaseRepositories().schedule.getWeeklySchedule(barberId);
+  }, []);
+  const setWeeklyHours = useCallback(
+    async (barberId: string, hours: WeeklyHours[], bufferMinutes: number) => {
+      if (getDataMode() === "local") throw new Error("Weekly hours need the live app.");
+      return createSupabaseRepositories().schedule.setWeeklyHours(barberId, hours, bufferMinutes);
+    },
+    [],
+  );
+  const setDayOff = useCallback(async (barberId: string, day: string, off: boolean) => {
+    if (getDataMode() === "local") throw new Error("Weekly hours need the live app.");
+    return createSupabaseRepositories().schedule.setDayOff(barberId, day, off);
+  }, []);
   const listProviderSlots = useCallback(
     async (barberId: string, from: string, to: string) => {
       if (getDataMode() === "local" || !currentUser) return [];
@@ -544,7 +572,10 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         return booking;
       },
       listServices,
-      listAvailability,
+      listOpenTimes,
+      getWeeklySchedule,
+      setWeeklyHours,
+      setDayOff,
       listProviderSlots,
       addProviderSlot,
       removeProviderSlot,
@@ -732,7 +763,10 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       catalogLoading,
       currentUser,
       hydrated,
-      listAvailability,
+      listOpenTimes,
+      getWeeklySchedule,
+      setWeeklyHours,
+      setDayOff,
       listProviderSlots,
       addProviderSlot,
       removeProviderSlot,
