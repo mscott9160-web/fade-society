@@ -3,6 +3,7 @@ import type {
   BookingRepository,
   CatalogRepository,
   MessageRepository,
+  ScheduleRepository,
   SessionRepository,
 } from "./repositories";
 import { createSupabaseBookingRepository } from "./supabase-booking-repository";
@@ -10,6 +11,7 @@ import { createSupabaseCatalogRepository } from "./supabase-catalog-repository";
 import { createSupabaseSessionRepository } from "./supabase-session-repository";
 import { createSupabaseMessageRepository } from "./supabase-message-repository";
 import { createSupabaseAvailabilityRepository } from "./supabase-availability-repository";
+import { createSupabaseScheduleRepository } from "./supabase-schedule-repository";
 
 export type AppRepositories = {
   booking: BookingRepository;
@@ -17,6 +19,7 @@ export type AppRepositories = {
   catalog: CatalogRepository;
   session: SessionRepository;
   message: MessageRepository;
+  schedule: ScheduleRepository;
 };
 
 export function createSupabaseRepositories(): AppRepositories {
@@ -26,5 +29,6 @@ export function createSupabaseRepositories(): AppRepositories {
     catalog: createSupabaseCatalogRepository(),
     session: createSupabaseSessionRepository(),
     message: createSupabaseMessageRepository(),
+    schedule: createSupabaseScheduleRepository(),
   };
 }

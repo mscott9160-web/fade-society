@@ -197,10 +197,19 @@ export default function AvailabilityScreen() {
         </Pressable>
         <Text style={styles.eyebrow}>Provider schedule</Text>
         <Text style={styles.title}>Availability</Text>
-        <Text style={styles.subtitle}>Your next {DAY_COUNT} days of appointment slots.</Text>
+        <Text style={styles.subtitle}>
+          Clients book inside your weekly hours. Add single times here for extra openings.
+        </Text>
         <Text accessibilityLabel={`Provider timezone ${timezone}`} style={styles.zone}>
           Times shown in {timezone}
         </Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push("/weekly-hours")}
+          style={[styles.primary, styles.hoursButton]}
+        >
+          <Text style={styles.primaryText}>Set weekly hours and days off</Text>
+        </Pressable>
         {(error || message) && (
           <Text accessibilityRole="alert" style={error ? styles.error : styles.success}>
             {error ?? message}
@@ -248,7 +257,7 @@ export default function AvailabilityScreen() {
           </>
         )}
         <View style={styles.form}>
-          <Text style={styles.sectionTitle}>Add a future slot</Text>
+          <Text style={styles.sectionTitle}>Add a single time</Text>
           <Text style={styles.fieldLabel}>Date</Text>
           <DateTimeField
             label="Slot date"
@@ -291,11 +300,11 @@ export default function AvailabilityScreen() {
             <Text style={styles.primaryText}>{submitting ? "Adding..." : "Add slot"}</Text>
           </Pressable>
         </View>
-        <Text style={styles.sectionTitle}>Upcoming slots</Text>
+        <Text style={styles.sectionTitle}>Booked and single times, next {DAY_COUNT} days</Text>
         {loading ? (
           <Text style={styles.copy}>Loading availability...</Text>
         ) : Object.keys(groups).length === 0 ? (
-          <Text style={styles.copy}>No availability in the next {DAY_COUNT} days.</Text>
+          <Text style={styles.copy}>Nothing booked or added in the next {DAY_COUNT} days.</Text>
         ) : (
           Object.entries(groups).map(([key, group]) => (
             <View key={key}>
@@ -421,6 +430,7 @@ function createStyles(theme: ReturnType<typeof useCustomerTheme>) {
       marginTop: 2,
     },
     primaryText: { color: theme.inverseText, fontWeight: "800" },
+    hoursButton: { marginBottom: 14, marginTop: 0 },
     retry: {
       borderColor: theme.border,
       borderRadius: 9,

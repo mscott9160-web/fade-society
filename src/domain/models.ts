@@ -46,6 +46,19 @@ export type ProviderAvailabilitySlot = AvailabilitySlot & {
   booked: boolean;
 };
 
+/** One stretch of working time on a weekday. weekday: 0 = Sunday. Times are "HH:MM" shop time. */
+export type WeeklyHours = { weekday: number; startsAt: string; endsAt: string };
+
+export type WeeklySchedule = {
+  /** The shop's time zone, or undefined when it has not been set yet. */
+  timeZone?: string;
+  /** Minutes kept free between appointments. */
+  bufferMinutes: number;
+  hours: WeeklyHours[];
+  /** Upcoming days off, as "YYYY-MM-DD" shop dates. */
+  daysOff: string[];
+};
+
 export type Booking = {
   id: string;
   customerName?: string;

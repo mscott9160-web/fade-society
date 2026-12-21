@@ -8,6 +8,8 @@ import type {
   Service,
   Studio,
   User,
+  WeeklyHours,
+  WeeklySchedule,
 } from "@/domain/models";
 
 export type AuthCredentials = {
@@ -68,6 +70,26 @@ export type AvailabilityRepository = {
   ) => Promise<ProviderAvailabilitySlot>;
   removeProviderSlot: (userId: string, slotId: string) => Promise<ProviderAvailabilitySlot>;
   reopenProviderSlot: (userId: string, slotId: string) => Promise<ProviderAvailabilitySlot>;
+};
+
+export type ScheduleRepository = {
+  /**
+   * Start times a client can book for one service over the next 14 days: weekly hours plus
+   * one-off times. ignoreBookingId lets a client moving their own appointment see the times
+   * around it.
+   */
+  listOpenTimes: (
+    barberId: string,
+    serviceId: string,
+    ignoreBookingId?: string,
+  ) => Promise<string[]>;
+  getWeeklySchedule: (barberId: string) => Promise<WeeklySchedule>;
+  setWeeklyHours: (
+    barberId: string,
+    hours: WeeklyHours[],
+    bufferMinutes: number,
+  ) => Promise<WeeklySchedule>;
+  setDayOff: (barberId: string, day: string, off: boolean) => Promise<WeeklySchedule>;
 };
 
 export type MessageRepository = {

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { showAlert } from "@/components/app-alert";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { formatBookingDate, makeDemoSlots } from "@/domain/date";
+import { formatBookingDate, groupBookingTimes, makeDemoSlots } from "@/domain/date";
 import { useAppStore } from "@/state/app-store";
 import { isSlotTaken } from "@/state/app-store-core";
 import type { Booking } from "@/domain/models";
@@ -19,7 +19,7 @@ export default function BookingsScreen() {
     persistenceError,
     bookingLoading,
     bookingError,
-    listAvailability,
+    listOpenTimes,
     rescheduleBooking,
     cancelBooking,
     restoreBooking,
@@ -49,8 +49,7 @@ export default function BookingsScreen() {
   useEffect(() => {
     if (!live || !selectedBooking) return;
     let activeRequest = true;
-    const from = new Date().toISOString();
-    const to = new Date(Date.now() + 1000 * 60 * 60 * 24 * 14).toISOString();
+    const currentStart = new Date(selectedBooking.startsAt).toISOString();
     Promise.resolve().then(() => {
       if (!activeRequest) return;
       setAvailabilityLoading(true);
@@ -58,7 +57,7 @@ export default function BookingsScreen() {
       setAvailableSlots([]);
     });
     Promise.race([
-      listAvailability(selectedBooking.barberId, from, to),
+      listOpenTimes(selectedBooking.barberId, selectedBooking.serviceId, selectedBooking.id),
       new Promise<never>((_, reject) =>
         setTimeout(
           () => reject(new Error("Availability took too long to load. Please try again.")),
@@ -67,10 +66,7 @@ export default function BookingsScreen() {
       ),
     ])
       .then((nextSlots) => {
-        if (activeRequest)
-          setAvailableSlots(
-            nextSlots.filter((slot) => slot.available).map((slot) => slot.startsAt),
-          );
+        if (activeRequest) setAvailableSlots(nextSlots.filter((slot) => slot !== currentStart));
       })
       .catch((error: unknown) => {
         if (activeRequest)
@@ -84,7 +80,7 @@ export default function BookingsScreen() {
     return () => {
       activeRequest = false;
     };
-  }, [listAvailability, live, selectedBooking]);
+  }, [listOpenTimes, live, selectedBooking]);
 
   function openReschedule(booking: Booking) {
     setFeedback(null);
@@ -296,25 +292,35 @@ export default function BookingsScreen() {
             {!availabilityLoading && !availabilityError && availableSlots.length === 0 && (
               <Text style={styles.meta}>No other times are available right now.</Text>
             )}
-            <View style={styles.grid}>
-              {availableSlots.map((slot) => (
-                <Pressable
-                  key={slot}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Choose ${formatBookingDate(slot, selectedBooking ? bookingTimeZone(selectedBooking) : undefined)}`}
-                  accessibilityState={{ selected: selectedSlot === slot }}
-                  onPress={() => setSelectedSlot(slot)}
-                  style={[styles.slot, selectedSlot === slot && styles.active]}
-                >
-                  <Text style={[styles.slotText, selectedSlot === slot && styles.activeText]}>
-                    {formatBookingDate(
-                      slot,
-                      selectedBooking ? bookingTimeZone(selectedBooking) : undefined,
-                    )}
-                  </Text>
-                </Pressable>
+            {/* Weekly hours can offer many times, so they scroll by day while the buttons stay put. */}
+            <ScrollView style={styles.modalList}>
+              {groupBookingTimes(
+                availableSlots,
+                selectedBooking ? bookingTimeZone(selectedBooking) : undefined,
+              ).map((group) => (
+                <View key={group.date}>
+                  <Text style={styles.dayLabel}>{group.label}</Text>
+                  <View style={styles.grid}>
+                    {group.times.map(({ value, label }) => (
+                      <Pressable
+                        key={value}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Choose ${formatBookingDate(value, selectedBooking ? bookingTimeZone(selectedBooking) : undefined)}`}
+                        accessibilityState={{ selected: selectedSlot === value }}
+                        onPress={() => setSelectedSlot(value)}
+                        style={[styles.slot, selectedSlot === value && styles.active]}
+                      >
+                        <Text
+                          style={[styles.slotText, selectedSlot === value && styles.activeText]}
+                        >
+                          {label}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
               ))}
-            </View>
+            </ScrollView>
             <View style={styles.actions}>
               <Pressable
                 accessibilityRole="button"
@@ -495,10 +501,18 @@ function createStyles(theme: ReturnType<typeof useCustomerTheme>) {
       alignSelf: "center",
       backgroundColor: theme.surface,
       borderRadius: 18,
+      maxHeight: "90%",
       padding: 18,
     },
+    modalList: { flexShrink: 1, marginTop: 6 },
+    dayLabel: {
+      color: theme.secondaryText,
+      fontSize: 13 * theme.textScale,
+      fontWeight: "800",
+      marginTop: 12,
+    },
     modalTitle: { color: theme.text, fontSize: 20 * theme.textScale, fontWeight: "800" },
-    grid: { flexDirection: "row", flexWrap: "wrap", marginTop: 14 },
+    grid: { flexDirection: "row", flexWrap: "wrap", marginTop: 8 },
     slot: {
       minHeight: 44,
       padding: 11,

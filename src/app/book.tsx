@@ -42,7 +42,7 @@ function BookingFlow({ barberId }: { barberId?: string }) {
     addBooking,
     createBooking,
     listServices,
-    listAvailability,
+    listOpenTimes,
     barbers,
     studios,
     catalogLoading,
@@ -66,6 +66,8 @@ function BookingFlow({ barberId }: { barberId?: string }) {
   const [times, setTimes] = useState<string[]>(() => (live ? [] : makeDemoSlots()));
   const [loading, setLoading] = useState(live);
   const [error, setError] = useState<string | null>(null);
+  const [timesLoading, setTimesLoading] = useState(false);
+  const [timesError, setTimesError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [idempotencyKey] = useState(
     () => `booking-${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -73,14 +75,9 @@ function BookingFlow({ barberId }: { barberId?: string }) {
   useEffect(() => {
     if (!live || !barberId) return;
     let active = true;
-    const from = new Date().toISOString();
-    const to = new Date(Date.now() + 1000 * 60 * 60 * 24 * 14).toISOString();
-    Promise.all([listServices(barberId), listAvailability(barberId, from, to)])
-      .then(([nextServices, nextAvailability]) => {
-        if (active) {
-          setAvailableServices(nextServices);
-          setTimes(nextAvailability.filter((slot) => slot.available).map((slot) => slot.startsAt));
-        }
+    listServices(barberId)
+      .then((nextServices) => {
+        if (active) setAvailableServices(nextServices);
       })
       .catch((nextError: unknown) => {
         if (active) setError(getErrorMessage(nextError));
@@ -91,7 +88,7 @@ function BookingFlow({ barberId }: { barberId?: string }) {
     return () => {
       active = false;
     };
-  }, [barberId, listAvailability, listServices, live]);
+  }, [barberId, listServices, live]);
 
   if (!profile) {
     return (
@@ -117,10 +114,27 @@ function BookingFlow({ barberId }: { barberId?: string }) {
   const groupedTimes = groupBookingTimes(times, timeZone);
   const shopZone = times.length > 0 ? zoneLabel(times[0], timeZone) : "";
 
+  // Open times depend on the service's length, so they load once a service is chosen, and
+  // again on returning from review in case the chosen time was taken meanwhile.
+  async function loadTimes(service: Service) {
+    if (!live || !barberId) return;
+    setTimesLoading(true);
+    setTimesError(null);
+    setTimes([]);
+    try {
+      setTimes(await listOpenTimes(barberId, service.id));
+    } catch (nextError) {
+      setTimesError(getErrorMessage(nextError));
+    } finally {
+      setTimesLoading(false);
+    }
+  }
+
   function chooseService(service: Service) {
     setSelectedService(service);
     setSelectedTime("");
     setStep("time");
+    void loadTimes(service);
   }
 
   async function confirm() {
@@ -193,7 +207,7 @@ function BookingFlow({ barberId }: { barberId?: string }) {
         </View>
 
         {catalogLoading || loading ? (
-          <Text style={styles.copy}>Loading live services and availability...</Text>
+          <Text style={styles.copy}>Loading services...</Text>
         ) : (error && step !== "review") || catalogError ? (
           <Text accessibilityRole="alert" style={styles.copy}>
             {error ?? catalogError}
@@ -236,8 +250,25 @@ function BookingFlow({ barberId }: { barberId?: string }) {
             {shopZone !== "" && (
               <Text style={styles.copy}>Times are local to the shop ({shopZone}).</Text>
             )}
-            {groupedTimes.length === 0 ? (
-              <Text style={styles.copy}>No availability is currently listed.</Text>
+            {timesLoading ? (
+              <Text style={styles.copy}>Loading open times...</Text>
+            ) : timesError ? (
+              <>
+                <Text accessibilityRole="alert" style={styles.copy}>
+                  {timesError}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => selectedService && void loadTimes(selectedService)}
+                  style={styles.secondary}
+                >
+                  <Text style={styles.secondaryText}>Try again</Text>
+                </Pressable>
+              </>
+            ) : groupedTimes.length === 0 ? (
+              <Text style={styles.copy}>
+                No open times in the next 2 weeks. Try another service or check back later.
+              </Text>
             ) : (
               groupedTimes.map((group) => (
                 <View key={group.date}>
@@ -300,7 +331,11 @@ function BookingFlow({ barberId }: { barberId?: string }) {
               disabled={confirming}
               onPress={() => {
                 setError(null);
-                setStep(step === "review" ? "time" : "profile");
+                if (step === "review") {
+                  setStep("time");
+                  setSelectedTime("");
+                  if (selectedService) void loadTimes(selectedService);
+                } else setStep("profile");
               }}
               style={styles.secondary}
             >
