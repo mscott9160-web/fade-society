@@ -6,6 +6,7 @@ import type {
   Role,
   UserPreferences,
 } from "@/domain/models";
+import { CANCELLATION_POLICY } from "../domain/cancellation";
 
 function seedStartsAt() {
   const date = new Date();
@@ -28,7 +29,7 @@ export const seedBookings: Booking[] = [
     confirmationCode: "FS-DEMO01",
     status: "confirmed",
     price: 28,
-    cancellationPolicy: "Free cancellation up to 24 hours before your appointment.",
+    cancellationPolicy: CANCELLATION_POLICY,
   },
 ];
 
@@ -171,8 +172,7 @@ export function addBooking(
       id: `booking-${Date.now()}-${suffix}`,
       confirmationCode: `FS-${suffix.toUpperCase()}`,
       status: "pending",
-      cancellationPolicy:
-        booking.cancellationPolicy || "Free cancellation up to 24 hours before your appointment.",
+      cancellationPolicy: booking.cancellationPolicy || CANCELLATION_POLICY,
     },
   ];
 }

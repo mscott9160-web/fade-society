@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { formatBookingDate, getLocalDateKey, getRelativeDateLabel } from "@/domain/date";
 import { presentBookingStatus } from "@/domain/booking-status";
 import { useAppStore } from "@/state/app-store";
+import { useBookingTimeZone } from "@/hooks/use-booking-time-zone";
 import { useCustomerTheme } from "@/hooks/use-customer-theme";
 
 const STATUS_ACTION_TIMEOUT_MS = 20000;
@@ -15,6 +16,7 @@ export default function TodayScreen() {
   const router = useRouter();
   const theme = useCustomerTheme();
   const styles = createStyles(theme);
+  const bookingTimeZone = useBookingTimeZone();
   const { role, bookings, bookingLoading, bookingError, refreshBookings, updateBookingStatus } =
     useAppStore();
   const [actionError, setActionError] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export default function TodayScreen() {
   );
   const selectedDateKey = getLocalDateKey(selectedDate);
   const scheduled = confirmed.filter(
-    (booking) => getLocalDateKey(booking.startsAt) === selectedDateKey,
+    (booking) => getLocalDateKey(booking.startsAt, bookingTimeZone(booking)) === selectedDateKey,
   );
   const nextAppointment = confirmed.find(
     (booking) => new Date(booking.startsAt).getTime() >= renderedAt,
@@ -132,7 +134,7 @@ export default function TodayScreen() {
           </Text>
           <Text style={styles.summaryText}>
             {nextAppointment
-              ? `Next: ${formatBookingDate(nextAppointment.startsAt)}`
+              ? `Next: ${formatBookingDate(nextAppointment.startsAt, bookingTimeZone(nextAppointment))}`
               : "No next appointment"}
           </Text>
         </View>
@@ -264,6 +266,8 @@ function BookingCard({
   styles: ReturnType<typeof createStyles>;
   statusColors: ReturnType<typeof useCustomerTheme>["statusColors"];
 }) {
+  const bookingTimeZone = useBookingTimeZone();
+  const when = formatBookingDate(booking.startsAt, bookingTimeZone(booking));
   const presentation = presentBookingStatus(booking.status);
   const isPending = booking.status === "pending";
   const isConfirmed = booking.status === "confirmed";
@@ -296,7 +300,7 @@ function BookingCard({
         </View>
         <Text style={styles.price}>${booking.price}</Text>
       </View>
-      <Text style={styles.time}>{formatBookingDate(booking.startsAt)}</Text>
+      <Text style={styles.time}>{when}</Text>
       <Text style={styles.detail}>
         {booking.barberName} / {booking.studioName}
       </Text>
@@ -308,7 +312,7 @@ function BookingCard({
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Confirm ${booking.customerName ?? "customer"}'s ${booking.serviceName} appointment at ${formatBookingDate(booking.startsAt)}`}
+            accessibilityLabel={`Confirm ${booking.customerName ?? "customer"}'s ${booking.serviceName} appointment at ${when}`}
             accessibilityHint="Confirms this appointment for the customer."
             accessibilityState={{ disabled: updating, busy: updating }}
             disabled={updating}
@@ -319,14 +323,12 @@ function BookingCard({
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Decline ${booking.customerName ?? "customer"}'s ${booking.serviceName} appointment at ${formatBookingDate(booking.startsAt)}`}
+            accessibilityLabel={`Decline ${booking.customerName ?? "customer"}'s ${booking.serviceName} appointment at ${when}`}
             accessibilityHint="Asks whether to keep this time open, then declines the appointment."
             accessibilityState={{ disabled: updating, busy: updating }}
             disabled={updating}
             onPress={() =>
-              confirmDecline(formatBookingDate(booking.startsAt), (keepTimeOpen) =>
-                onReview(booking.id, "declined", keepTimeOpen),
-              )
+              confirmDecline(when, (keepTimeOpen) => onReview(booking.id, "declined", keepTimeOpen))
             }
             style={styles.decline}
           >

@@ -7,6 +7,7 @@ import { useAppStore } from "@/state/app-store";
 import { isSlotTaken } from "@/state/app-store-core";
 import type { Booking } from "@/domain/models";
 import { getDataMode } from "@/data/supabase-client";
+import { useBookingTimeZone } from "@/hooks/use-booking-time-zone";
 import { useCustomerTheme } from "@/hooks/use-customer-theme";
 import { presentBookingStatus } from "@/domain/booking-status";
 import { getErrorMessage } from "@/domain/error";
@@ -26,6 +27,7 @@ export default function BookingsScreen() {
   const live = getDataMode() === "supabase";
   const theme = useCustomerTheme();
   const styles = createStyles(theme);
+  const bookingTimeZone = useBookingTimeZone();
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [selectedSlot, setSelectedSlot] = useState("");
   const [availableSlots, setAvailableSlots] = useState<string[]>([]);
@@ -245,7 +247,8 @@ export default function BookingsScreen() {
                 >
                   <Text style={[styles.service, { color: theme.text }]}>{booking.serviceName}</Text>
                   <Text style={[styles.meta, { color: theme.secondaryText }]}>
-                    {formatBookingDate(booking.startsAt)} / {booking.barberName}
+                    {formatBookingDate(booking.startsAt, bookingTimeZone(booking))} /{" "}
+                    {booking.barberName}
                   </Text>
                   <Text
                     accessibilityRole="text"
@@ -298,13 +301,16 @@ export default function BookingsScreen() {
                 <Pressable
                   key={slot}
                   accessibilityRole="button"
-                  accessibilityLabel={`Choose ${formatBookingDate(slot)}`}
+                  accessibilityLabel={`Choose ${formatBookingDate(slot, selectedBooking ? bookingTimeZone(selectedBooking) : undefined)}`}
                   accessibilityState={{ selected: selectedSlot === slot }}
                   onPress={() => setSelectedSlot(slot)}
                   style={[styles.slot, selectedSlot === slot && styles.active]}
                 >
                   <Text style={[styles.slotText, selectedSlot === slot && styles.activeText]}>
-                    {formatBookingDate(slot)}
+                    {formatBookingDate(
+                      slot,
+                      selectedBooking ? bookingTimeZone(selectedBooking) : undefined,
+                    )}
                   </Text>
                 </Pressable>
               ))}
@@ -357,6 +363,7 @@ function BookingCard({
   onCancel: () => void;
 }) {
   const styles = createStyles(theme);
+  const bookingTimeZone = useBookingTimeZone();
   const status = presentBookingStatus(booking.status);
   const canChange = booking.status === "pending" || booking.status === "confirmed";
   return (
@@ -376,7 +383,7 @@ function BookingCard({
         </Text>
       </View>
       <Text style={[styles.date, { color: theme.text }]}>
-        {formatBookingDate(booking.startsAt)}
+        {formatBookingDate(booking.startsAt, bookingTimeZone(booking))}
       </Text>
       <Text style={[styles.meta, { color: theme.secondaryText }]}>{status.explanation}</Text>
       <Text style={[styles.meta, { color: theme.secondaryText }]}>

@@ -50,7 +50,9 @@ function createClient(
 describe("Supabase catalog repository", () => {
   it("maps studio rows and marks unavailable live fields without seed values", async () => {
     const { client, calls } = createClient({
-      studios: [{ id: "studio-uuid", name: "Northline", address: "1 Main St" }],
+      studios: [
+        { id: "studio-uuid", name: "Northline", address: "1 Main St", timezone: "America/Chicago" },
+      ],
     });
 
     await expect(createSupabaseCatalogRepository(client).listStudios()).resolves.toEqual([
@@ -58,11 +60,12 @@ describe("Supabase catalog repository", () => {
         id: "studio-uuid",
         name: "Northline",
         address: "1 Main St",
-        distance: "Unavailable",
+        distance: "",
+        timeZone: "America/Chicago",
         rating: 0,
       },
     ]);
-    expect(calls).toContainEqual({ method: "select", args: ["id, name, address"] });
+    expect(calls).toContainEqual({ method: "select", args: ["id, name, address, timezone"] });
   });
 
   it("filters barbers by active status and optional studio, then maps joined user names", async () => {
@@ -92,7 +95,7 @@ describe("Supabase catalog repository", () => {
         id: "barber-uuid",
         name: "Morgan",
         studioId: "studio-uuid",
-        specialty: "Not specified",
+        specialty: "",
         rating: 0,
       },
     ]);

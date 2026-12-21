@@ -12,7 +12,10 @@ export type Studio = {
   id: string;
   name: string;
   address: string;
+  /** Empty when not known. */
   distance: string;
+  /** Such as "America/Chicago". Missing means use the device's time zone. */
+  timeZone?: string;
   rating: number;
 };
 
@@ -52,6 +55,7 @@ export type Booking = {
   barberName: string;
   studioId: string;
   studioName: string;
+  timeZone?: string;
   startsAt: string;
   confirmationCode: string;
   status: BookingStatus;

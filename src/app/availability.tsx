@@ -7,7 +7,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAppStore } from "@/state/app-store";
 import { useCustomerTheme } from "@/hooks/use-customer-theme";
 import type { ProviderAvailabilitySlot } from "@/domain/models";
+import { getLocalDateKey } from "@/domain/date";
 import { getErrorMessage } from "@/domain/error";
+import { fromWallClock, toWallClock } from "@/domain/time-zone";
 
 const PROVIDER_ROLES = ["barber", "owner", "admin"];
 const DAY_COUNT = 14;
@@ -20,9 +22,6 @@ function formatTime(value: Date) {
 }
 function getTimezone() {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || "local timezone";
-}
-function localDateKey(value: Date) {
-  return `${value.getFullYear()}-${value.getMonth() + 1}-${value.getDate()}`;
 }
 
 export default function AvailabilityScreen() {
@@ -56,10 +55,8 @@ export default function AvailabilityScreen() {
   const studio = studios.find(
     (item) => item.id === barbers.find((barber) => barber.id === activeBarberId)?.studioId,
   );
-  const timezone =
-    studio && "timezone" in studio && typeof studio.timezone === "string"
-      ? studio.timezone
-      : getTimezone();
+  const shopZone = studio?.timeZone;
+  const timezone = shopZone ?? getTimezone();
   const range = useMemo(() => {
     const from = new Date();
     const to = new Date(from);
@@ -94,10 +91,14 @@ export default function AvailabilityScreen() {
       setError("Select a barber before adding availability.");
       return;
     }
-    const startsAt = new Date(date);
-    startsAt.setHours(startTime.getHours(), startTime.getMinutes(), 0, 0);
-    const endsAt = new Date(date);
-    endsAt.setHours(endTime.getHours(), endTime.getMinutes(), 0, 0);
+    // The fields hold the shop's clock, which may not be the device's.
+    const atShopTime = (time: Date) => {
+      const wall = new Date(date);
+      wall.setHours(time.getHours(), time.getMinutes(), 0, 0);
+      return fromWallClock(wall, shopZone);
+    };
+    const startsAt = atShopTime(startTime);
+    const endsAt = atShopTime(endTime);
     if (startsAt <= new Date() || startsAt >= endsAt) {
       setError("Choose a future slot with an end time after the start time.");
       return;
@@ -123,7 +124,7 @@ export default function AvailabilityScreen() {
   function confirmRemove(slot: ProviderAvailabilitySlot) {
     showAlert(
       "Remove availability?",
-      `${formatDate(new Date(slot.startsAt))}, ${formatTime(new Date(slot.startsAt))} to ${formatTime(new Date(slot.endsAt))}`,
+      `${formatDate(toWallClock(new Date(slot.startsAt), shopZone))}, ${formatTime(toWallClock(new Date(slot.startsAt), shopZone))} to ${formatTime(toWallClock(new Date(slot.endsAt), shopZone))}`,
       [
         { text: "Keep slot", style: "cancel" },
         {
@@ -180,7 +181,7 @@ export default function AvailabilityScreen() {
     );
 
   const groups = slots.reduce<Record<string, ProviderAvailabilitySlot[]>>((result, slot) => {
-    const key = localDateKey(new Date(slot.startsAt));
+    const key = getLocalDateKey(slot.startsAt, shopZone)!;
     (result[key] ??= []).push(slot);
     return result;
   }, {});
@@ -295,12 +296,15 @@ export default function AvailabilityScreen() {
         ) : (
           Object.entries(groups).map(([key, group]) => (
             <View key={key}>
-              <Text style={styles.day}>{formatDate(new Date(group[0].startsAt))}</Text>
+              <Text style={styles.day}>
+                {formatDate(toWallClock(new Date(group[0].startsAt), shopZone))}
+              </Text>
               {group.map((slot) => (
                 <View key={slot.id} style={styles.slot}>
                   <View style={styles.slotText}>
                     <Text style={styles.slotDate}>
-                      {formatTime(new Date(slot.startsAt))} - {formatTime(new Date(slot.endsAt))}
+                      {formatTime(toWallClock(new Date(slot.startsAt), shopZone))} -{" "}
+                      {formatTime(toWallClock(new Date(slot.endsAt), shopZone))}
                     </Text>
                     <Text style={styles.copy}>
                       {slot.booked ? "Booked" : slot.available ? "Open for booking" : "Closed"}
@@ -309,7 +313,7 @@ export default function AvailabilityScreen() {
                   {!slot.booked && !slot.available && (
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`Reopen slot on ${formatDate(new Date(slot.startsAt))} at ${formatTime(new Date(slot.startsAt))}`}
+                      accessibilityLabel={`Reopen slot on ${formatDate(toWallClock(new Date(slot.startsAt), shopZone))} at ${formatTime(toWallClock(new Date(slot.startsAt), shopZone))}`}
                       accessibilityState={{ disabled: changingId === slot.id }}
                       disabled={changingId === slot.id}
                       onPress={() => {
@@ -322,7 +326,7 @@ export default function AvailabilityScreen() {
                   )}
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`Remove slot on ${formatDate(new Date(slot.startsAt))} at ${formatTime(new Date(slot.startsAt))}`}
+                    accessibilityLabel={`Remove slot on ${formatDate(toWallClock(new Date(slot.startsAt), shopZone))} at ${formatTime(toWallClock(new Date(slot.startsAt), shopZone))}`}
                     accessibilityState={{
                       disabled: changingId === slot.id || slot.booked,
                       busy: changingId === slot.id,

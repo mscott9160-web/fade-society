@@ -53,7 +53,7 @@ const bookingRow = {
   confirmation_code: "FS-BOOKING1",
   services: { name: "Skin fade" },
   barbers: { users: { display_name: "Morgan" } },
-  studios: { name: "Northline" },
+  studios: { name: "Northline", timezone: "America/Chicago" },
 };
 
 describe("Supabase booking repository", () => {
@@ -69,17 +69,18 @@ describe("Supabase booking repository", () => {
         barberName: "Morgan",
         studioId: "studio-1",
         studioName: "Northline",
+        timeZone: "America/Chicago",
         startsAt: "2026-08-24T10:00:00Z",
         confirmationCode: "FS-BOOKING1",
         status: "no_show",
         price: 42.5,
-        cancellationPolicy: "Unavailable",
+        cancellationPolicy: "Free cancellation up to 24 hours before your appointment.",
       },
     ]);
     expect(calls).toContainEqual({
       method: "select",
       args: [
-        "id, customer_id, service_id, barber_id, studio_id, starts_at, price_cents, status, confirmation_code, services(name), customer:users!bookings_customer_id_fkey(display_name), barbers(users(display_name)), studios(name)",
+        "id, customer_id, service_id, barber_id, studio_id, starts_at, price_cents, status, confirmation_code, services(name), customer:users!bookings_customer_id_fkey(display_name), barbers(users(display_name)), studios(name, timezone)",
       ],
     });
     expect(calls).not.toContainEqual({ method: "eq", args: ["customer_id", "caller-id"] });

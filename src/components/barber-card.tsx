@@ -11,7 +11,7 @@ type BarberCardProps = {
 
 export function BarberCard({ barber, studio, onPress }: BarberCardProps) {
   const theme = useCustomerTheme();
-  const rating = barber.rating > 0 ? `${barber.rating} stars` : "Rating unavailable";
+  const detail = [barber.specialty, barber.rating > 0 && `${barber.rating} stars`];
   return (
     <Pressable
       accessibilityRole="button"
@@ -32,7 +32,7 @@ export function BarberCard({ barber, studio, onPress }: BarberCardProps) {
         <Text
           style={[styles.detail, { color: theme.secondaryText, fontSize: 12 * theme.textScale }]}
         >
-          {barber.specialty} • {rating}
+          {detail.filter(Boolean).join(" • ")}
         </Text>
       </View>
       <Text
