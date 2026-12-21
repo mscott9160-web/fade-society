@@ -249,6 +249,7 @@ export default function AvailabilityScreen() {
         )}
         <View style={styles.form}>
           <Text style={styles.sectionTitle}>Add a future slot</Text>
+          <Text style={styles.fieldLabel}>Date</Text>
           <DateTimeField
             label="Slot date"
             mode="date"
@@ -258,6 +259,7 @@ export default function AvailabilityScreen() {
             style={styles.input}
             textStyle={styles.inputText}
           />
+          <Text style={styles.fieldLabel}>Starts</Text>
           <DateTimeField
             label="Slot start time"
             mode="time"
@@ -267,6 +269,7 @@ export default function AvailabilityScreen() {
             style={styles.input}
             textStyle={styles.inputText}
           />
+          <Text style={styles.fieldLabel}>Ends</Text>
           <DateTimeField
             label="Slot end time"
             mode="time"
@@ -283,7 +286,7 @@ export default function AvailabilityScreen() {
             onPress={() => {
               void addSlot();
             }}
-            style={styles.primary}
+            style={[styles.primary, submitting && styles.disabled]}
           >
             <Text style={styles.primaryText}>{submitting ? "Adding..." : "Add slot"}</Text>
           </Pressable>
@@ -307,7 +310,11 @@ export default function AvailabilityScreen() {
                       {formatTime(toWallClock(new Date(slot.endsAt), shopZone))}
                     </Text>
                     <Text style={styles.copy}>
-                      {slot.booked ? "Booked" : slot.available ? "Open for booking" : "Closed"}
+                      {slot.booked
+                        ? "Booked. Can't be removed while a client has it."
+                        : slot.available
+                          ? "Open for booking"
+                          : "Closed"}
                     </Text>
                   </View>
                   {!slot.booked && !slot.available && (
@@ -319,26 +326,28 @@ export default function AvailabilityScreen() {
                       onPress={() => {
                         void reopenSlot(slot);
                       }}
-                      style={styles.remove}
+                      style={[styles.remove, changingId === slot.id && styles.disabled]}
                     >
                       <Text style={styles.removeText}>Reopen</Text>
                     </Pressable>
                   )}
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Remove slot on ${formatDate(toWallClock(new Date(slot.startsAt), shopZone))} at ${formatTime(toWallClock(new Date(slot.startsAt), shopZone))}`}
-                    accessibilityState={{
-                      disabled: changingId === slot.id || slot.booked,
-                      busy: changingId === slot.id,
-                    }}
-                    disabled={changingId === slot.id || slot.booked}
-                    onPress={() => confirmRemove(slot)}
-                    style={styles.remove}
-                  >
-                    <Text style={styles.removeText}>
-                      {changingId === slot.id ? "Updating..." : "Remove"}
-                    </Text>
-                  </Pressable>
+                  {!slot.booked && (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remove slot on ${formatDate(toWallClock(new Date(slot.startsAt), shopZone))} at ${formatTime(toWallClock(new Date(slot.startsAt), shopZone))}`}
+                      accessibilityState={{
+                        disabled: changingId === slot.id,
+                        busy: changingId === slot.id,
+                      }}
+                      disabled={changingId === slot.id}
+                      onPress={() => confirmRemove(slot)}
+                      style={[styles.remove, changingId === slot.id && styles.disabled]}
+                    >
+                      <Text style={styles.removeText}>
+                        {changingId === slot.id ? "Updating..." : "Remove"}
+                      </Text>
+                    </Pressable>
+                  )}
                 </View>
               ))}
             </View>
@@ -401,6 +410,8 @@ function createStyles(theme: ReturnType<typeof useCustomerTheme>) {
       paddingHorizontal: 12,
     },
     inputText: { color: theme.text, fontSize: scaled(14) },
+    fieldLabel: { color: theme.text, fontSize: scaled(13), fontWeight: "800", marginBottom: 6 },
+    disabled: { opacity: 0.45 },
     primary: {
       alignItems: "center",
       backgroundColor: theme.inverseSurface,

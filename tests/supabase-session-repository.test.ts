@@ -1,6 +1,9 @@
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
-import { createSupabaseSessionRepository } from "../src/data/supabase-session-repository";
+import {
+  createSupabaseSessionRepository,
+  isSessionEnded,
+} from "../src/data/supabase-session-repository";
 
 const authUser = { id: "user-1" } as SupabaseUser;
 
@@ -102,16 +105,73 @@ describe("Supabase session repository", () => {
     });
   });
 
-  it("signs out through Supabase and rejects an authenticated user without a profile", async () => {
+  it("signs out through Supabase", async () => {
+    const { client, signOut } = createClient();
+    await createSupabaseSessionRepository(client).signOut();
+    expect(signOut).toHaveBeenCalledWith();
+  });
+
+  it("clears a saved sign-in whose account has no profile any more", async () => {
     const { client, signOut, maybeSingle } = createClient();
     maybeSingle.mockResolvedValue({ data: null, error: null });
-    const repository = createSupabaseSessionRepository(client);
+    const error = await createSupabaseSessionRepository(client)
+      .getCurrentUser()
+      .catch((caught: unknown) => caught);
 
-    await expect(repository.getCurrentUser()).rejects.toThrow(
-      "Authenticated user profile is required",
+    expect(isSessionEnded(error)).toBe(true);
+    expect(signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+
+  it("clears a saved sign-in the server says no longer exists", async () => {
+    const { client, getUser, signOut } = createClient();
+    getUser.mockResolvedValue({
+      data: { user: null },
+      error: Object.assign(new Error("User from sub claim in JWT does not exist"), {
+        status: 403,
+        code: "user_not_found",
+      }),
+    });
+    const error = await createSupabaseSessionRepository(client)
+      .getCurrentUser()
+      .catch((caught: unknown) => caught);
+
+    expect(isSessionEnded(error)).toBe(true);
+    expect(signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+
+  it("keeps the saved sign-in when the server cannot be reached", async () => {
+    const { client, getUser, signOut } = createClient();
+    getUser.mockResolvedValue({
+      data: { user: null },
+      error: Object.assign(new Error("Failed to fetch"), { status: 0 }),
+    });
+
+    await expect(createSupabaseSessionRepository(client).getCurrentUser()).rejects.toThrow(
+      "Failed to fetch",
     );
-    await repository.signOut();
-    expect(signOut).toHaveBeenCalledOnce();
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it("treats no saved sign-in as signed out, not as an error", async () => {
+    const { client, getUser } = createClient();
+    const missing = new Error("Auth session missing!");
+    missing.name = "AuthSessionMissingError";
+    getUser.mockResolvedValue({ data: { user: null }, error: missing });
+
+    await expect(createSupabaseSessionRepository(client).getCurrentUser()).resolves.toBeNull();
+  });
+
+  it("reports an ended sign-in from a sign-in event before clearing it", async () => {
+    const { client, onAuthStateChange, maybeSingle, signOut } = createClient();
+    maybeSingle.mockResolvedValue({ data: null, error: null });
+    const listener = vi.fn();
+    createSupabaseSessionRepository(client).subscribeToAuthState(listener);
+    onAuthStateChange.mock.calls[0][0]("INITIAL_SESSION", { user: authUser });
+
+    await vi.waitFor(() => expect(listener).toHaveBeenCalled());
+    expect(listener.mock.calls[0][0]).toBeNull();
+    expect(isSessionEnded(listener.mock.calls[0][1])).toBe(true);
+    await vi.waitFor(() => expect(signOut).toHaveBeenCalledWith({ scope: "local" }));
   });
 
   it("emits no session and mapped users for auth state transitions and unsubscribes", async () => {
