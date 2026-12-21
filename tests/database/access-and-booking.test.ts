@@ -84,6 +84,31 @@ describe("privacy", () => {
     ).toHaveLength(1);
   });
 
+  it("loads a whole conversation, oldest first, only for its two people", async () => {
+    const { booking } = await newBooking(alex);
+    const { conversationId } = (await alex.messages.listThreads(alex.id)).find(
+      (item) => item.bookingId === booking.id,
+    )!;
+    await alex.messages.send(alex.id, conversationId, "Can I come early?", randomUUID());
+    await barber.messages.send(barber.id, conversationId, "Sure", randomUUID());
+    await alex.messages.send(alex.id, conversationId, "Thanks", randomUUID());
+
+    const seenByAlex = await alex.messages.listConversation(alex.id, conversationId);
+    expect(seenByAlex.map((item) => [item.body, item.fromMe])).toEqual([
+      ["Can I come early?", true],
+      ["Sure", false],
+      ["Thanks", true],
+    ]);
+    const seenByBarber = await barber.messages.listConversation(barber.id, conversationId);
+    expect(seenByBarber.map((item) => item.fromMe)).toEqual([false, true, false]);
+    expect(seenByBarber.every((item) => item.participantId === alex.id)).toBe(true);
+
+    for (const stranger of [sam, outsideBarber, coworker])
+      await expect(stranger.messages.listConversation(stranger.id, conversationId)).rejects.toThrow(
+        /access denied/i,
+      );
+  });
+
   it("sends a retried message once", async () => {
     const { booking } = await newBooking(alex);
     const { conversationId } = (await alex.messages.listThreads(alex.id)).find(

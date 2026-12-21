@@ -31,9 +31,11 @@ import {
 } from "@/data/repositories";
 import {
   addBooking,
+  addSentMessage,
   appendMessage,
   defaultPreferences,
   markMessagesRead,
+  replaceConversation,
   restoreBooking,
   seedBookings,
   seedMessages,
@@ -106,6 +108,7 @@ type AppStore = {
     idempotencyKey?: string,
   ) => Promise<void>;
   markMessagesRead: (conversationId: string) => Promise<void>;
+  loadConversation: (conversationId: string) => Promise<void>;
   clearPersistenceError: () => void;
   updatePreferences: (changes: Partial<UserPreferences>) => void;
   signIn: (credentials: AuthCredentials) => Promise<AuthResult>;
@@ -621,7 +624,15 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
           message.body,
           idempotencyKey,
         );
-        setMessages((current) => [...current, sent]);
+        setMessages((current) => addSentMessage(current, sent));
+      },
+      loadConversation: async (conversationId) => {
+        if (getDataMode() !== "supabase" || !currentUser) return;
+        const loaded = await createSupabaseRepositories().message.listConversation(
+          currentUser.id,
+          conversationId,
+        );
+        setMessages((current) => replaceConversation(current, conversationId, loaded));
       },
       markMessagesRead: async (conversationId) => {
         if (getDataMode() === "local") {

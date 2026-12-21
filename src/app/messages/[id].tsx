@@ -16,24 +16,46 @@ export default function ConversationScreen() {
     bookingId?: string;
   }>();
   const router = useRouter();
-  const { messages, bookings, messageLoading, messageError, sendMessage, markMessagesRead } =
-    useAppStore();
+  const {
+    messages,
+    bookings,
+    messageLoading,
+    messageError,
+    sendMessage,
+    markMessagesRead,
+    loadConversation,
+  } = useAppStore();
   const theme = useCustomerTheme();
   const styles = createStyles(theme);
   const bookingTimeZone = useBookingTimeZone();
   const [draft, setDraft] = useState("");
   const [sendError, setSendError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyError, setHistoryError] = useState(false);
   const sendAttemptKey = useRef<string | null>(null);
-  const thread = messages.filter((message) => message.conversationId === conversationId);
-  const participant = thread[0]?.participantName || "Studio";
+  const inConversation = messages.filter((message) => message.conversationId === conversationId);
+  const thread = inConversation.filter((message) => !message.placeholder);
+  const participant = inConversation[0]?.participantName || "Studio";
   const booking = bookings.find(
-    (item) => item.id === bookingId || item.id === thread[0]?.bookingId,
+    (item) => item.id === bookingId || item.id === inConversation[0]?.bookingId,
   );
 
   useEffect(() => {
-    if (conversationId) void markMessagesRead(conversationId);
-  }, [conversationId, markMessagesRead]);
+    if (!conversationId) return;
+    let active = true;
+    loadConversation(conversationId)
+      .catch(() => {
+        if (active) setHistoryError(true);
+      })
+      .finally(() => {
+        if (active) setHistoryLoading(false);
+        void markMessagesRead(conversationId).catch(() => undefined);
+      });
+    return () => {
+      active = false;
+    };
+  }, [conversationId, loadConversation, markMessagesRead]);
 
   async function submit() {
     const body = draft.trim();
@@ -101,9 +123,14 @@ export default function ConversationScreen() {
             </Text>
           </View>
         )}
-        {messageLoading && (
+        {(messageLoading || historyLoading) && thread.length === 0 && (
           <Text accessibilityRole="alert" style={[styles.state, { color: theme.secondaryText }]}>
             Loading conversation...
+          </Text>
+        )}
+        {historyError && !messageError && (
+          <Text accessibilityRole="alert" style={[styles.state, { color: theme.accent }]}>
+            Older messages could not be loaded. Go back and open the conversation again.
           </Text>
         )}
         {messageError && (
@@ -111,7 +138,7 @@ export default function ConversationScreen() {
             This conversation is unavailable or you are not authorized to access it.
           </Text>
         )}
-        {!messageLoading && !messageError && thread.length === 0 && (
+        {!messageLoading && !historyLoading && !messageError && thread.length === 0 && (
           <Text style={[styles.state, { color: theme.secondaryText }]}>
             No messages yet. Start the conversation about this booking.
           </Text>
@@ -120,29 +147,50 @@ export default function ConversationScreen() {
           accessibilityLabel={`Conversation with ${participant}`}
           contentContainerStyle={styles.thread}
         >
-          {thread.map((message) => (
-            <View
-              key={message.id}
-              accessible
-              accessibilityLabel={`${message.body}, sent at ${new Date(message.sentAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`}
-              style={[styles.message, { backgroundColor: theme.surface }]}
-            >
-              <Text style={[styles.body, { color: theme.text, fontSize: 14 * theme.textScale }]}>
-                {message.body}
-              </Text>
-              <Text
+          {thread.map((message) => {
+            const mine = message.fromMe === true;
+            const time = new Date(message.sentAt).toLocaleTimeString([], {
+              hour: "numeric",
+              minute: "2-digit",
+            });
+            return (
+              <View
+                key={message.id}
+                accessible
+                accessibilityLabel={`${mine ? "You" : participant}: ${message.body}, sent at ${time}`}
                 style={[
-                  styles.time,
-                  { color: theme.secondaryText, fontSize: 11 * theme.textScale },
+                  styles.message,
+                  mine
+                    ? [styles.mine, { backgroundColor: theme.inverseSurface }]
+                    : { backgroundColor: theme.surface },
                 ]}
               >
-                {new Date(message.sentAt).toLocaleTimeString([], {
-                  hour: "numeric",
-                  minute: "2-digit",
-                })}
-              </Text>
-            </View>
-          ))}
+                <Text
+                  style={[
+                    styles.body,
+                    {
+                      color: mine ? theme.inverseText : theme.text,
+                      fontSize: 14 * theme.textScale,
+                    },
+                  ]}
+                >
+                  {message.body}
+                </Text>
+                <Text
+                  style={[
+                    styles.time,
+                    {
+                      color: mine ? theme.inverseText : theme.secondaryText,
+                      fontSize: 11 * theme.textScale,
+                    },
+                    mine && styles.mineTime,
+                  ]}
+                >
+                  {time}
+                </Text>
+              </View>
+            );
+          })}
         </ScrollView>
         {sendError && (
           <Text accessibilityRole="alert" style={[styles.error, { color: theme.accent }]}>
@@ -154,6 +202,11 @@ export default function ConversationScreen() {
             accessibilityLabel="Message"
             value={draft}
             onChangeText={setDraft}
+            onSubmitEditing={() => void submit()}
+            returnKeyType="send"
+            submitBehavior="submit"
+            // The web version still reads the older setting; keep the box focused after sending.
+            blurOnSubmit={false}
             editable={!sending && !messageError}
             placeholder={sending ? "Sending..." : "Write a message"}
             placeholderTextColor={theme.secondaryText}
@@ -204,6 +257,8 @@ function createStyles(theme: ReturnType<typeof useCustomerTheme>) {
     state: { marginTop: 12 },
     thread: { paddingVertical: 18, gap: 10 },
     message: { alignSelf: "flex-start", borderRadius: 14, padding: 12, maxWidth: "86%" },
+    mine: { alignSelf: "flex-end" },
+    mineTime: { opacity: 0.75, textAlign: "right" },
     body: { color: theme.text, fontSize: 14 * theme.textScale },
     time: { color: theme.secondaryText, fontSize: 11 * theme.textScale, marginTop: 5 },
     error: { marginBottom: 8 },
