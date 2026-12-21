@@ -83,11 +83,26 @@ export type MessageRepository = {
   markRead: (userId: string, conversationId: string) => Promise<void>;
 };
 
+export type PasswordResetInput = { email: string; code: string; newPassword: string };
+
+/** The reset code worked, so the person is signed in, but the new password was refused. */
+export class PasswordNotChangedError extends Error {
+  readonly passwordNotChanged = true;
+  constructor(reason: string) {
+    super(reason);
+    this.name = "PasswordNotChangedError";
+  }
+}
+
 export type SessionRepository = {
   getCurrentUser: () => Promise<User | null>;
   subscribeToAuthState: (listener: AuthStateListener) => () => void;
   signIn: (credentials: AuthCredentials) => Promise<AuthResult>;
   signUp: (credentials: AuthCredentials) => Promise<AuthResult>;
   signOut: () => Promise<void>;
+  /** Emails a 6-digit reset code. Says nothing about whether the account exists. */
+  requestPasswordReset: (email: string) => Promise<void>;
+  /** Checks the emailed code, which signs the person in, then sets their new password. */
+  resetPassword: (input: PasswordResetInput) => Promise<void>;
   updateRoleForDemo: (role: Role) => Promise<User>;
 };

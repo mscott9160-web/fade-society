@@ -1,10 +1,11 @@
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import type { Role, User } from "@/domain/models";
-import type {
-  AuthCredentials,
-  AuthResult,
-  AuthStateListener,
-  SessionRepository,
+import {
+  PasswordNotChangedError,
+  type AuthCredentials,
+  type AuthResult,
+  type AuthStateListener,
+  type SessionRepository,
 } from "./repositories";
 import { getSupabaseClient } from "./supabase-client";
 import { getErrorMessage } from "../domain/error";
@@ -25,6 +26,13 @@ type SessionClient = {
       options?: { data?: Record<string, string> };
     }) => Promise<{ data: { user: SupabaseUser | null }; error: Error | null }>;
     signOut: (options?: { scope?: "local" }) => Promise<{ error: Error | null }>;
+    resetPasswordForEmail: (email: string) => Promise<{ error: Error | null }>;
+    verifyOtp: (params: {
+      email: string;
+      token: string;
+      type: "recovery";
+    }) => Promise<{ data: { user: SupabaseUser | null }; error: Error | null }>;
+    updateUser: (attributes: { password: string }) => Promise<{ error: Error | null }>;
   };
   from: (table: string) => {
     select: (columns: string) => {
@@ -194,6 +202,31 @@ export function createSupabaseSessionRepository(client?: SessionClient | null): 
     signOut: async () => {
       const result = await requireClient().auth.signOut();
       if (result.error) throw result.error;
+    },
+    requestPasswordReset: async (email) => {
+      const result = await requireClient().auth.resetPasswordForEmail(email);
+      if (result.error) throw result.error;
+    },
+    resetPassword: async ({ email, code, newPassword }) => {
+      const verified = await requireClient().auth.verifyOtp({
+        email,
+        token: code,
+        type: "recovery",
+      });
+      if (verified.error) {
+        const { status } = verified.error as Error & { status?: unknown };
+        // Wrong and expired codes come back as 403 (older servers used 401).
+        if (status === 401 || status === 403)
+          throw new Error("That code is wrong or has expired. Ask for a new code.");
+        throw verified.error;
+      }
+      const updated = await requireClient().auth.updateUser({ password: newPassword });
+      if (updated.error) {
+        // The code signed them in but the password did not change; sign out so the old
+        // password still works and they can try again with a new code.
+        await endSession();
+        throw new PasswordNotChangedError(updated.error.message);
+      }
     },
     updateRoleForDemo: async (role) => ({ id: "demo", displayName: "Demo", role }),
   };

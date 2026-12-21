@@ -14,33 +14,86 @@ import {
 import { useAppStore } from "@/state/app-store";
 import { getErrorMessage } from "@/domain/error";
 
+type Mode = "signIn" | "signUp" | "forgot" | "reset";
+
+const COPY: Record<Mode, { title: string; subtitle: string; action: string }> = {
+  signIn: {
+    title: "Welcome back.",
+    subtitle: "Sign in to manage your appointments and messages.",
+    action: "Sign in",
+  },
+  signUp: {
+    title: "Join the Society.",
+    subtitle: "Create an account to book your next cut.",
+    action: "Create account",
+  },
+  forgot: {
+    title: "Reset your password.",
+    subtitle: "Enter your email and we'll send you a 6-digit code.",
+    action: "Email me a code",
+  },
+  reset: {
+    title: "Enter your code.",
+    subtitle: "",
+    action: "Set new password",
+  },
+};
+
 export default function AuthEntryScreen() {
-  const { signIn, signUp, authNotice } = useAppStore();
-  const [mode, setMode] = useState<"signIn" | "signUp">("signIn");
+  const { signIn, signUp, requestPasswordReset, resetPassword, authNotice } = useAppStore();
+  const [mode, setMode] = useState<Mode>("signIn");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [code, setCode] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const copy = COPY[mode];
+
+  const switchTo = (next: Mode) => {
+    setMode(next);
+    setError(null);
+    setMessage(null);
+    if (next !== "reset") setCode("");
+    if (next === "reset" || next === "forgot") setPassword("");
+  };
+
+  const sendCode = async () => {
+    const address = email.trim();
+    if (!address) throw new Error("Enter the email you signed up with.");
+    await requestPasswordReset(address);
+    switchTo("reset");
+    // Same words whether or not the account exists, so the form can't be used to find accounts.
+    setMessage(`If ${address} has an account, a code is on its way. It works for one hour.`);
+  };
 
   const submit = async () => {
     setError(null);
     setMessage(null);
     setSubmitting(true);
     try {
-      const result =
-        mode === "signIn"
-          ? await signIn({ email: email.trim(), password })
-          : await signUp({
-              email: email.trim(),
-              password,
-              displayName: displayName.trim() || undefined,
-            });
-      if (result.requiresEmailConfirmation)
-        setMessage("Account created. Check your email to confirm your account, then sign in.");
+      if (mode === "forgot") {
+        await sendCode();
+      } else if (mode === "reset") {
+        if (!/^\d{6}$/.test(code.trim())) throw new Error("Enter the 6-digit code from the email.");
+        if (!password) throw new Error("Choose a new password.");
+        // Success signs them in and the app opens; nothing else to show here.
+        await resetPassword({ email: email.trim(), code: code.trim(), newPassword: password });
+      } else {
+        const result =
+          mode === "signIn"
+            ? await signIn({ email: email.trim(), password })
+            : await signUp({
+                email: email.trim(),
+                password,
+                displayName: displayName.trim() || undefined,
+              });
+        if (result.requiresEmailConfirmation)
+          setMessage("Account created. Check your email to confirm your account, then sign in.");
+      }
     } catch (submitError: unknown) {
-      setError(getErrorMessage(submitError, "Authentication failed. Please try again."));
+      setError(getErrorMessage(submitError, "Something went wrong. Please try again."));
     } finally {
       setSubmitting(false);
     }
@@ -54,14 +107,11 @@ export default function AuthEntryScreen() {
       >
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
           <Text style={styles.eyebrow}>Fade Society</Text>
-          <Text style={styles.title}>
-            {mode === "signIn" ? "Welcome back." : "Join the Society."}
+          <Text accessibilityRole="header" style={styles.title}>
+            {copy.title}
           </Text>
-          <Text style={styles.subtitle}>
-            {mode === "signIn"
-              ? "Sign in to manage your appointments and messages."
-              : "Create an account to book your next cut."}
-          </Text>
+          {copy.subtitle ? <Text style={styles.subtitle}>{copy.subtitle}</Text> : null}
+          {mode === "reset" && <View style={styles.spacer} />}
           {authNotice && !error && !message && (
             <Text accessibilityLiveRegion="polite" style={styles.notice}>
               {authNotice}
@@ -76,23 +126,49 @@ export default function AuthEntryScreen() {
               autoComplete="name"
             />
           )}
-          <Field
-            label="Email"
-            value={email}
-            onChangeText={setEmail}
-            placeholder="you@example.com"
-            autoComplete="email"
-            keyboardType="email-address"
-            autoCapitalize="none"
-          />
-          <Field
-            label="Password"
-            value={password}
-            onChangeText={setPassword}
-            placeholder="Your password"
-            autoComplete={mode === "signIn" ? "current-password" : "new-password"}
-            secureTextEntry
-          />
+          {mode !== "reset" && (
+            <Field
+              label="Email"
+              value={email}
+              onChangeText={setEmail}
+              placeholder="you@example.com"
+              autoComplete="email"
+              keyboardType="email-address"
+              autoCapitalize="none"
+            />
+          )}
+          {mode === "reset" && (
+            <Field
+              label="6-digit code"
+              value={code}
+              onChangeText={(value) => setCode(value.replace(/\D/g, "").slice(0, 6))}
+              placeholder="6 digits"
+              autoComplete="one-time-code"
+              textContentType="oneTimeCode"
+              keyboardType="number-pad"
+              maxLength={6}
+            />
+          )}
+          {mode !== "forgot" && (
+            <Field
+              label={mode === "reset" ? "New password" : "Password"}
+              value={password}
+              onChangeText={setPassword}
+              placeholder={mode === "reset" ? "Choose a new password" : "Your password"}
+              autoComplete={mode === "signIn" ? "current-password" : "new-password"}
+              secureTextEntry
+            />
+          )}
+          {mode === "signIn" && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Forgot password"
+              onPress={() => switchTo("forgot")}
+              style={styles.forgot}
+            >
+              <Text style={styles.switchText}>Forgot password?</Text>
+            </Pressable>
+          )}
           {error && (
             <Text accessibilityRole="alert" style={styles.error}>
               {error}
@@ -105,36 +181,52 @@ export default function AuthEntryScreen() {
           )}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={mode === "signIn" ? "Sign in" : "Create account"}
-            accessibilityState={{ disabled: submitting }}
+            accessibilityLabel={copy.action}
+            accessibilityState={{ disabled: submitting, busy: submitting }}
             disabled={submitting}
             onPress={() => void submit()}
-            style={styles.primary}
+            style={[styles.primary, submitting && styles.busy]}
           >
             {submitting ? (
               <ActivityIndicator color="#FFF" />
             ) : (
-              <Text style={styles.primaryText}>
-                {mode === "signIn" ? "Sign in" : "Create account"}
-              </Text>
+              <Text style={styles.primaryText}>{copy.action}</Text>
             )}
           </Pressable>
+          {mode === "reset" && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Send a new code"
+              disabled={submitting}
+              onPress={() => {
+                setError(null);
+                setMessage(null);
+                setSubmitting(true);
+                sendCode()
+                  .catch((sendError: unknown) =>
+                    setError(getErrorMessage(sendError, "The code could not be sent.")),
+                  )
+                  .finally(() => setSubmitting(false));
+              }}
+              style={styles.switch}
+            >
+              <Text style={styles.switchText}>Send a new code</Text>
+            </Pressable>
+          )}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={
               mode === "signIn" ? "Switch to create account" : "Switch to sign in"
             }
-            onPress={() => {
-              setMode(mode === "signIn" ? "signUp" : "signIn");
-              setError(null);
-              setMessage(null);
-            }}
+            onPress={() => switchTo(mode === "signIn" ? "signUp" : "signIn")}
             style={styles.switch}
           >
             <Text style={styles.switchText}>
               {mode === "signIn"
                 ? "Need an account? Create one"
-                : "Already have an account? Sign in"}
+                : mode === "signUp"
+                  ? "Already have an account? Sign in"
+                  : "Back to sign in"}
             </Text>
           </Pressable>
         </ScrollView>
@@ -198,6 +290,9 @@ const styles = StyleSheet.create({
   },
   primaryText: { color: "#FFF", fontWeight: "800" },
   switch: { minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 8 },
+  forgot: { minHeight: 44, alignSelf: "flex-end", justifyContent: "center", marginTop: -6 },
+  spacer: { height: 16 },
+  busy: { opacity: 0.7 },
   switchText: { color: "#8A6A3A", fontWeight: "800" },
   error: { color: "#A33A2B", lineHeight: 20, marginBottom: 8 },
   message: { color: "#356B4A", lineHeight: 20, marginBottom: 8 },

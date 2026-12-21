@@ -22,7 +22,13 @@ import type {
   User,
   UserPreferences,
 } from "@/domain/models";
-import type { AuthCredentials, AuthResult, CreateBookingInput } from "@/data/repositories";
+import {
+  PasswordNotChangedError,
+  type AuthCredentials,
+  type AuthResult,
+  type CreateBookingInput,
+  type PasswordResetInput,
+} from "@/data/repositories";
 import {
   addBooking,
   addSentMessage,
@@ -108,6 +114,8 @@ type AppStore = {
   signIn: (credentials: AuthCredentials) => Promise<AuthResult>;
   signUp: (credentials: AuthCredentials) => Promise<AuthResult>;
   signOut: () => Promise<void>;
+  requestPasswordReset: (email: string) => Promise<void>;
+  resetPassword: (input: PasswordResetInput) => Promise<void>;
   retryAuthBootstrap: () => Promise<void>;
 };
 
@@ -664,6 +672,24 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
           await createSupabaseRepositories().session.signOut();
         } catch (error) {
           setAuthError(getErrorMessage(error));
+          throw error;
+        }
+      },
+      requestPasswordReset: async (email) => {
+        if (getDataMode() === "local") return;
+        await createSupabaseRepositories().session.requestPasswordReset(email);
+      },
+      resetPassword: async (input) => {
+        if (getDataMode() === "local") return;
+        try {
+          await createSupabaseRepositories().session.resetPassword(input);
+        } catch (error) {
+          // The code briefly signed them in, which may have replaced the reset form,
+          // so also leave the reason on the sign-in screen.
+          if (error instanceof PasswordNotChangedError)
+            setAuthNotice(
+              `Your password was not changed: ${error.message} Ask for a new code and try again.`,
+            );
           throw error;
         }
       },
