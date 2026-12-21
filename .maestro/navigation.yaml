@@ -1,11 +1,16 @@
 appId: com.developerfromspace.fadesociety
 name: Back navigation and dark mode
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible: "Book your next cut."
-    timeout: 60000
+# The test phone sometimes kills the app while clearing the previous test, leaving only the
+# splash screen. Relaunch when the home screen doesn't appear.
+- retry:
+    maxRetries: 2
+    commands:
+      - launchApp:
+          clearState: true
+      - extendedWaitUntil:
+          visible: "Book your next cut."
+          timeout: 60000
 - tapOn: "Messages(, tab.*)?"
 - runFlow:
     when:
