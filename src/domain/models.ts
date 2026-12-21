@@ -74,6 +74,10 @@ export type Message = {
   body: string;
   sentAt: string;
   unread: boolean;
+  /** True when the signed-in person wrote it; unknown for older saved data. */
+  fromMe?: boolean;
+  /** Stands in for a conversation that has no messages yet; never shown as a message. */
+  placeholder?: boolean;
 };
 
 export type PersistedState = {
