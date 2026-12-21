@@ -24,7 +24,7 @@ type SessionClient = {
       password: string;
       options?: { data?: Record<string, string> };
     }) => Promise<{ data: { user: SupabaseUser | null }; error: Error | null }>;
-    signOut: () => Promise<{ error: Error | null }>;
+    signOut: (options?: { scope?: "local" }) => Promise<{ error: Error | null }>;
   };
   from: (table: string) => {
     select: (columns: string) => {
@@ -41,13 +41,48 @@ type SessionClient = {
   };
 };
 
+/** The saved sign-in belongs to an account that no longer exists, so it was cleared. */
+export class SessionEndedError extends Error {
+  readonly sessionEnded = true;
+  constructor() {
+    super("Your saved sign-in is no longer valid. Please sign in again.");
+    this.name = "SessionEndedError";
+  }
+}
+
+export function isSessionEnded(error: unknown): error is SessionEndedError {
+  return error instanceof Error && error.name === "SessionEndedError";
+}
+
+// Answers from the sign-in service that mean the saved session can never work again.
+// Network problems and server outages are not in this list, so those still offer Retry.
+const ENDED_SESSION_CODES = new Set([
+  "user_not_found",
+  "session_not_found",
+  "bad_jwt",
+  "refresh_token_not_found",
+]);
+
+function isEndedSessionAnswer(error: Error): boolean {
+  const { code, status } = error as Error & { code?: unknown; status?: unknown };
+  return (
+    (typeof code === "string" && ENDED_SESSION_CODES.has(code)) || status === 401 || status === 403
+  );
+}
+
+function isNoSavedSession(error: Error): boolean {
+  return error.name === "AuthSessionMissingError";
+}
+
 function mapProfile(
   authUser: SupabaseUser,
   profile: { display_name: string; role: unknown } | null,
   error: Error | null,
 ): User {
   if (error) throw error;
-  if (!profile) throw new Error("Authenticated user profile is required");
+  // Every account gets a profile when it is created, so a missing one means the
+  // account was removed after this device signed in.
+  if (!profile) throw new SessionEndedError();
   if (
     typeof profile.role !== "string" ||
     !["customer", "barber", "owner", "admin"].includes(profile.role)
@@ -76,10 +111,35 @@ export function createSupabaseSessionRepository(client?: SessionClient | null): 
 
   let authStateVersion = 0;
 
+  // Forget the saved session on this device only; the server may not know it any more.
+  const endSession = async () => {
+    try {
+      await requireClient().auth.signOut({ scope: "local" });
+    } catch {
+      // Already gone; nothing else to clear.
+    }
+  };
+
+  const getProfileOrEndSession = async (authUser: SupabaseUser | null) => {
+    try {
+      return await getProfile(authUser);
+    } catch (error) {
+      if (isSessionEnded(error)) await endSession();
+      throw error;
+    }
+  };
+
   const getCurrentUser = async () => {
     const result = await requireClient().auth.getUser();
-    if (result.error) throw result.error;
-    return getProfile(result.data.user);
+    if (result.error) {
+      if (isNoSavedSession(result.error)) return null;
+      if (isEndedSessionAnswer(result.error)) {
+        await endSession();
+        throw new SessionEndedError();
+      }
+      throw result.error;
+    }
+    return getProfileOrEndSession(result.data.user);
   };
 
   const subscribeToAuthState = (listener: AuthStateListener) => {
@@ -94,6 +154,12 @@ export function createSupabaseSessionRepository(client?: SessionClient | null): 
           if (version === authStateVersion) listener(user);
         })
         .catch((error: unknown) => {
+          if (isSessionEnded(error)) {
+            // Tell the app first: clearing the session fires another event that would hide why.
+            if (version === authStateVersion) listener(null, error);
+            void endSession();
+            return;
+          }
           if (version === authStateVersion)
             listener(null, new Error(getErrorMessage(error, "Unable to load your account.")));
         });
@@ -116,7 +182,7 @@ export function createSupabaseSessionRepository(client?: SessionClient | null): 
             },
           });
     if (result.error) throw result.error;
-    const user = await getProfile(result.data.user);
+    const user = await getProfileOrEndSession(result.data.user);
     return { user, requiresEmailConfirmation: mode === "signUp" && !result.data.user };
   };
 

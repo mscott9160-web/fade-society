@@ -15,7 +15,7 @@ import { useAppStore } from "@/state/app-store";
 import { getErrorMessage } from "@/domain/error";
 
 export default function AuthEntryScreen() {
-  const { signIn, signUp } = useAppStore();
+  const { signIn, signUp, authNotice } = useAppStore();
   const [mode, setMode] = useState<"signIn" | "signUp">("signIn");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -62,6 +62,11 @@ export default function AuthEntryScreen() {
               ? "Sign in to manage your appointments and messages."
               : "Create an account to book your next cut."}
           </Text>
+          {authNotice && !error && !message && (
+            <Text accessibilityLiveRegion="polite" style={styles.notice}>
+              {authNotice}
+            </Text>
+          )}
           {mode === "signUp" && (
             <Field
               label="Name"
@@ -150,7 +155,24 @@ function Field({ label, ...props }: { label: string } & React.ComponentProps<typ
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   safeArea: { flex: 1, backgroundColor: "#F5F0EA" },
-  container: { flexGrow: 1, justifyContent: "center", padding: 24, paddingBottom: 48 },
+  container: {
+    flexGrow: 1,
+    justifyContent: "center",
+    padding: 24,
+    paddingBottom: 48,
+    // Keeps the form a readable width on computers and tablets.
+    width: "100%",
+    maxWidth: 480,
+    alignSelf: "center",
+  },
+  notice: {
+    color: "#171717",
+    backgroundColor: "#F9DCA4",
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 16,
+    lineHeight: 21,
+  },
   eyebrow: { color: "#8A6A3A", fontWeight: "800", letterSpacing: 1, textTransform: "uppercase" },
   title: { color: "#171717", fontSize: 34, fontWeight: "800", marginTop: 8 },
   subtitle: { color: "#736C62", fontSize: 16, lineHeight: 23, marginTop: 4, marginBottom: 24 },

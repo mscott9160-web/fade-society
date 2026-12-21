@@ -38,6 +38,7 @@ import {
 import { CANCELLATION_POLICY } from "@/domain/cancellation";
 import { services as localServices } from "@/domain/catalog";
 import { getDataMode } from "@/data/supabase-client";
+import { isSessionEnded } from "@/data/supabase-session-repository";
 import { createSupabaseRepositories } from "@/data/repository-factory";
 import { getErrorMessage } from "@/domain/error";
 
@@ -57,6 +58,8 @@ type AppStore = {
   bookingError: string | null;
   authBootstrapState: "loading" | "authenticated" | "unauthenticated" | "error";
   authError: string | null;
+  /** Why the person was signed out, shown on the sign-in screen. */
+  authNotice: string | null;
   persistenceError: string | null;
   addBooking: (
     booking: Omit<Booking, "id" | "status" | "confirmationCode" | "cancellationPolicy">,
@@ -140,6 +143,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     () => (getDataMode() === "local" ? "unauthenticated" : "loading"),
   );
   const [authError, setAuthError] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
   const authRequestVersion = useRef(0);
   const authenticatedUserId = useRef<string | null>(null);
 
@@ -220,7 +224,17 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         if (user) setRole(user.role);
         setAuthBootstrapState(user ? "authenticated" : "unauthenticated");
       } catch (error) {
-        if (active && version === authRequestVersion.current) {
+        if (!active) return;
+        if (isSessionEnded(error)) {
+          // Signing out locally may already have moved the app to the sign-in screen.
+          setAuthNotice(error.message);
+          if (version === authRequestVersion.current) {
+            setCurrentUser(null);
+            setAuthBootstrapState("unauthenticated");
+          }
+          return;
+        }
+        if (version === authRequestVersion.current) {
           setAuthError(getErrorMessage(error));
           setAuthBootstrapState("error");
         }
@@ -233,6 +247,13 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         if (!active) return;
         authRequestVersion.current += 1;
         if (error) {
+          if (isSessionEnded(error)) {
+            authenticatedUserId.current = null;
+            setAuthNotice(error.message);
+            setCurrentUser(null);
+            setAuthBootstrapState("unauthenticated");
+            return;
+          }
           setAuthError(error.message);
           setAuthBootstrapState("error");
           return;
@@ -248,6 +269,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
             setHydrated(false);
           }
           authenticatedUserId.current = user.id;
+          setAuthNotice(null);
           setRole(user.role);
           setAuthBootstrapState("authenticated");
         } else {
@@ -426,6 +448,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       hydrated,
       authBootstrapState,
       authError,
+      authNotice,
       persistenceError,
       studios,
       barbers,
@@ -645,6 +668,14 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
           if (user) setRole(user.role);
           setAuthBootstrapState(user ? "authenticated" : "unauthenticated");
         } catch (error) {
+          if (isSessionEnded(error)) {
+            setAuthNotice(error.message);
+            if (version === authRequestVersion.current) {
+              setCurrentUser(null);
+              setAuthBootstrapState("unauthenticated");
+            }
+            return;
+          }
           if (version !== authRequestVersion.current) return;
           setAuthError(getErrorMessage(error));
           setAuthBootstrapState("error");
@@ -655,6 +686,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     [
       authBootstrapState,
       authError,
+      authNotice,
       barbers,
       bookings,
       bookingError,
