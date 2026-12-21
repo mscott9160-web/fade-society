@@ -79,7 +79,7 @@ const pad = (value: number) => String(value).padStart(2, "0");
 
 export function toInputValue(value: Date, mode: "date" | "time"): string {
   return mode === "date"
-    ? `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`
+    ? `${String(value.getFullYear()).padStart(4, "0")}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`
     : `${pad(value.getHours())}:${pad(value.getMinutes())}`;
 }
 
