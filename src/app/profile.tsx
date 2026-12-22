@@ -138,6 +138,22 @@ export default function ProfileScreen() {
                   : `${confirmed} booking${confirmed === 1 ? "" : "s"} on your account.`}
               </Text>
             </View>
+            {!localMode && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityHint="Opens the barber application"
+                onPress={() => router.push("/apply")}
+                style={[styles.card, { backgroundColor: theme.surface }]}
+              >
+                <Text style={[styles.cardTitle, { color: theme.text }]}>Are you a barber?</Text>
+                <Text style={[styles.cardText, { color: theme.secondaryText }]}>
+                  Apply to list your chair. We check every barber before clients can find you.
+                </Text>
+                <Text style={[styles.cardText, { color: theme.accent, fontWeight: "800" }]}>
+                  Apply
+                </Text>
+              </Pressable>
+            )}
           </>
         )}
         <Pressable
