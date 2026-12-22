@@ -7,15 +7,23 @@ import { barbers as localBarbers, studios as localStudios } from "@/domain/catal
 import { BarberCard } from "@/components/barber-card";
 import { useAppStore } from "@/state/app-store";
 import { useCustomerTheme } from "@/hooks/use-customer-theme";
+import { useBookingTimeZone } from "@/hooks/use-booking-time-zone";
+import { bookAgainBooking, nextAppointment } from "@/domain/home-summary";
+import { formatBookingDate } from "@/domain/date";
+import { presentBookingStatus } from "@/domain/booking-status";
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { barbers, studios, catalogLoading, catalogError, refreshCatalog, role } = useAppStore();
+  const { barbers, studios, bookings, catalogLoading, catalogError, refreshCatalog, role } =
+    useAppStore();
+  const bookingTimeZone = useBookingTimeZone();
   const theme = useCustomerTheme();
   const styles = createStyles(theme);
   const live = getDataMode() === "supabase";
   const visibleBarbers = live ? barbers : localBarbers;
   const visibleStudios = live ? studios : localStudios;
+  const next = nextAppointment(bookings);
+  const again = bookAgainBooking(bookings, new Set(visibleBarbers.map((barber) => barber.id)));
   // This page is for clients. Barbers, owners and admins start at their schedule.
   if (role !== "customer") return <Redirect href="/today" />;
   return (
@@ -32,6 +40,43 @@ export default function HomeScreen() {
         >
           Choose a barber to open their profile and start booking.
         </Text>
+        {next && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Your next appointment: ${next.serviceName} with ${next.barberName}, ${formatBookingDate(next.startsAt, bookingTimeZone(next))}, ${presentBookingStatus(next.status).label}`}
+            accessibilityHint="Opens your bookings"
+            onPress={() => router.push("/bookings")}
+            style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}
+          >
+            <Text style={[styles.cardLabel, { color: theme.accent }]}>Your next appointment</Text>
+            <Text style={[styles.cardTitle, { color: theme.text }]}>
+              {next.serviceName} with {next.barberName}
+            </Text>
+            <Text style={[styles.cardDetail, { color: theme.secondaryText }]}>
+              {formatBookingDate(next.startsAt, bookingTimeZone(next))} · {next.studioName}
+            </Text>
+            <Text style={[styles.cardDetail, { color: theme.secondaryText }]}>
+              {presentBookingStatus(next.status).label}
+            </Text>
+          </Pressable>
+        )}
+        {again && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Book again with ${again.barberName}`}
+            accessibilityHint={`Starts a new booking with ${again.barberName}`}
+            onPress={() => router.push({ pathname: "/book", params: { barberId: again.barberId } })}
+            style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}
+          >
+            <Text style={[styles.cardLabel, { color: theme.accent }]}>Book again</Text>
+            <Text style={[styles.cardTitle, { color: theme.text }]}>
+              {again.barberName} at {again.studioName}
+            </Text>
+            <Text style={[styles.cardDetail, { color: theme.secondaryText }]}>
+              Last time: {again.serviceName}
+            </Text>
+          </Pressable>
+        )}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Open Find"
@@ -116,6 +161,15 @@ function createStyles(theme: ReturnType<typeof useCustomerTheme>) {
     },
     exploreText: { color: theme.inverseText, fontWeight: "800", fontSize: 14 * theme.textScale },
     list: { gap: 10, marginTop: 8 },
+    card: { borderRadius: 16, borderWidth: 1, gap: 4, marginTop: 12, padding: 16 },
+    cardLabel: {
+      fontSize: 12 * theme.textScale,
+      fontWeight: "800",
+      letterSpacing: 1,
+      textTransform: "uppercase",
+    },
+    cardTitle: { fontSize: 17 * theme.textScale, fontWeight: "800" },
+    cardDetail: { fontSize: 14 * theme.textScale },
     bookText: { color: theme.accent, fontWeight: "800", fontSize: 14 * theme.textScale },
   });
 }
