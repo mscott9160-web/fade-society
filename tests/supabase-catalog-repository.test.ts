@@ -195,4 +195,49 @@ describe("Supabase catalog repository", () => {
       "catalog unavailable",
     );
   });
+
+  it("finds an active barber by link name, ignoring case and spaces", async () => {
+    const { client, calls } = createClient({
+      barbers: [
+        {
+          id: "barber-uuid",
+          handle: "jordan-fade",
+          studio_id: "studio-uuid",
+          specialty: null,
+          active: true,
+          users: { display_name: "Jordan Fade" },
+        },
+      ],
+    });
+
+    await expect(
+      createSupabaseCatalogRepository(client).findBarberByHandle(" Jordan-Fade "),
+    ).resolves.toMatchObject({ id: "barber-uuid", handle: "jordan-fade", name: "Jordan Fade" });
+    expect(calls).toContainEqual({ method: "eq", args: ["handle", "jordan-fade"] });
+    expect(calls).toContainEqual({ method: "eq", args: ["active", true] });
+  });
+
+  it("finds no barber for an unknown link name", async () => {
+    const { client } = createClient({ barbers: [] });
+
+    await expect(
+      createSupabaseCatalogRepository(client).findBarberByHandle("nobody"),
+    ).resolves.toBeUndefined();
+  });
+
+  it("changes the barber's link name and reports refusals", async () => {
+    const rpc = vi
+      .fn()
+      .mockResolvedValueOnce({ data: "cuts-by-jo", error: null })
+      .mockResolvedValueOnce({
+        data: null,
+        error: new Error("That link name is taken. Try another."),
+      });
+    const client = { from: vi.fn(), rpc } as unknown as CatalogClient;
+    const repository = createSupabaseCatalogRepository(client);
+
+    await expect(repository.setMyBookingHandle("cuts-by-jo")).resolves.toBe("cuts-by-jo");
+    expect(rpc).toHaveBeenCalledWith("set_my_booking_handle", { p_handle: "cuts-by-jo" });
+    await expect(repository.setMyBookingHandle("taken")).rejects.toThrow("taken");
+  });
 });

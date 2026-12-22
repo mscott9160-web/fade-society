@@ -27,6 +27,7 @@ export const studios: Studio[] = [
 export const barbers: Barber[] = [
   {
     id: "marcus-j",
+    handle: "marcus-j",
     name: "Marcus J.",
     studioId: "northline-studio",
     specialty: "Premium fades",
@@ -34,6 +35,7 @@ export const barbers: Barber[] = [
   },
   {
     id: "andre-m",
+    handle: "andre-m",
     name: "Andre M.",
     studioId: "blade-room",
     specialty: "Beard sculpting",
@@ -41,6 +43,7 @@ export const barbers: Barber[] = [
   },
   {
     id: "jamal-r",
+    handle: "jamal-r",
     name: "Jamal R.",
     studioId: "crown-and-co",
     specialty: "Modern taper",
