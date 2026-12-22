@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { BarberReviews, ratingSummary } from "@/components/barber-reviews";
 import { getBarberProfile, services as localServices } from "@/domain/catalog";
 import { formatBookingDate, groupBookingTimes, makeDemoSlots } from "@/domain/date";
 import { zoneLabel } from "@/domain/time-zone";
@@ -194,7 +195,12 @@ function BookingFlow({ barberId }: { barberId?: string }) {
           <View style={styles.avatar} />
           <Text style={[styles.title, styles.profileTitle]}>{profile.barber.name}</Text>
           <Text style={[styles.meta, styles.profileMeta]}>
-            {[profile.studio.name, profile.barber.rating > 0 && `${profile.barber.rating} stars`]
+            {[
+              profile.studio.name,
+              profile.barber.reviewCount === undefined
+                ? profile.barber.rating > 0 && `${profile.barber.rating} stars`
+                : ratingSummary(profile.barber.rating, profile.barber.reviewCount),
+            ]
               .filter(Boolean)
               .join(" • ")}
           </Text>
@@ -365,6 +371,9 @@ function BookingFlow({ barberId }: { barberId?: string }) {
             </Pressable>
           )}
         </View>
+        {step !== "review" && (
+          <BarberReviews barberId={profile.barber.id} barberName={profile.barber.name} />
+        )}
       </ScrollView>
     </SafeAreaView>
   );

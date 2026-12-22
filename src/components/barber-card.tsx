@@ -11,7 +11,13 @@ type BarberCardProps = {
 
 export function BarberCard({ barber, studio, onPress }: BarberCardProps) {
   const theme = useCustomerTheme();
-  const detail = [barber.specialty, barber.rating > 0 && `${barber.rating} stars`];
+  const detail = [
+    barber.specialty,
+    barber.reviewCount === undefined
+      ? barber.rating > 0 && `${barber.rating} stars`
+      : barber.reviewCount > 0 &&
+        `${barber.rating.toFixed(1)} stars (${barber.reviewCount} ${barber.reviewCount === 1 ? "review" : "reviews"})`,
+  ];
   return (
     <Pressable
       accessibilityRole="button"

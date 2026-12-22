@@ -99,6 +99,9 @@ export default function ProfileScreen() {
                 ["Today", "/today", "Review requests and appointments"],
                 ["Messages", "/messages", "Open provider conversations"],
                 ["Availability", "/availability", "Manage appointment slots"],
+                ...(providerBarber && getDataMode() === "supabase"
+                  ? [["Reviews", "/my-reviews", "Read and reply to client reviews"]]
+                  : []),
                 ["Settings", "/settings", "Change account preferences"],
               ].map(([label, path, hint]) => (
                 <Pressable
