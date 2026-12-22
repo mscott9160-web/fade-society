@@ -12,21 +12,21 @@ address before an app can be published.
 
 Fill these into the [square brackets] in both files.
 
-| Placeholder | What to decide | Notes |
-| --- | --- | --- |
-| [legal name of the business] | Who runs Fade Society | Your own name as a sole proprietor, or an LLC. An LLC keeps the business separate from your personal assets. Ask the lawyer. |
-| [mailing address] | A postal address for legal notices | A PO box or registered agent address works if you don't want to publish your home address. |
-| [privacy contact email], [support email] | Where people write to you | For example privacy@ and support@ on the Fade Society web address, once you have it (roadmap: 2 April). One inbox is fine. |
-| [web address] | The app's web address | Needed for the privacy policy link and /delete-account in the store listings. |
-| [18] | The age when parent permission is no longer needed | 18 is the usual choice. The minimum age to use the app is 13 either way. |
-| [state], [county, state] | Which state's law applies, and where disputes go | Usually where you or your business are based. |
-| Arbitration | Whether to require arbitration and waive class actions | Common in US apps, but it has trade-offs. A lawyer decision. This draft leaves it out. |
-| [24 hours] | How fast you review reports | Matches docs/reports.md. Only promise what you can keep. |
-| [Resend] | Whether reminder emails are switched on | Remove the row if you don't set up Resend. |
-| [web host] | Where the web app is hosted | For example Vercel. Add once chosen. |
-| [region] | Where the Supabase database runs | Shown in the Supabase dashboard under Project Settings. |
-| [number] days | How long backups keep deleted data | Depends on the Supabase plan (none on Free, 7 days on Pro). |
-| [date of launch] | When the documents take effect | |
+| Placeholder                              | What to decide                                         | Notes                                                                                                                        |
+| ---------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| [legal name of the business]             | Who runs Fade Society                                  | Your own name as a sole proprietor, or an LLC. An LLC keeps the business separate from your personal assets. Ask the lawyer. |
+| [mailing address]                        | A postal address for legal notices                     | A PO box or registered agent address works if you don't want to publish your home address.                                   |
+| [privacy contact email], [support email] | Where people write to you                              | For example privacy@ and support@ on the Fade Society web address, once you have it (roadmap: 2 April). One inbox is fine.   |
+| [web address]                            | The app's web address                                  | Needed for the privacy policy link and /delete-account in the store listings.                                                |
+| [18]                                     | The age when parent permission is no longer needed     | 18 is the usual choice. The minimum age to use the app is 13 either way.                                                     |
+| [state], [county, state]                 | Which state's law applies, and where disputes go       | Usually where you or your business are based.                                                                                |
+| Arbitration                              | Whether to require arbitration and waive class actions | Common in US apps, but it has trade-offs. A lawyer decision. This draft leaves it out.                                       |
+| [24 hours]                               | How fast you review reports                            | Matches docs/reports.md. Only promise what you can keep.                                                                     |
+| [Resend]                                 | Whether reminder emails are switched on                | Remove the row if you don't set up Resend.                                                                                   |
+| [web host]                               | Where the web app is hosted                            | For example Vercel. Add once chosen.                                                                                         |
+| [region]                                 | Where the Supabase database runs                       | Shown in the Supabase dashboard under Project Settings.                                                                      |
+| [number] days                            | How long backups keep deleted data                     | Depends on the Supabase plan (none on Free, 7 days on Pro).                                                                  |
+| [date of launch]                         | When the documents take effect                         |                                                                                                                              |
 
 ## Keeping them true
 

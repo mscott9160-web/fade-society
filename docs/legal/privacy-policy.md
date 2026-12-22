@@ -24,46 +24,56 @@ plain language. If something is unclear, email us at [privacy contact email].
 ## What we collect
 
 **Your account**
+
 - Email address and password. Your password is stored scrambled (hashed) by our sign-in
   provider, and we can't read it.
 - The name you choose to show.
 
 **Appointments**
+
 - The barber, service, time and status of each appointment (requested, confirmed, completed,
   cancelled).
 - A short booking reference.
 
 **Messages**
+
 - Messages between you and a barber, and when they were sent and read.
 
 **Reviews**
+
 - The stars and comment you leave after a visit. Reviews are shown to other signed-in people
   with your first name and last initial (for example "Jamie R.").
 
 **Safety**
+
 - If you report a message, person or review, we keep the report, the reason you gave, and a copy
   of what you reported.
 - If you block someone, we keep that so they can't message you.
 
 **Reminders**
+
 - If you turn on appointment reminders on a phone, a notification token for that phone. It lets
   us send reminders to that phone only.
 - Whether you want reminders. If you have them on, we send reminder emails to your account email.
 
 **Barber applications** (barbers only)
+
 - Your shop's name and address, a phone number, services and prices, and anything else you choose
   to tell us. Examples are a specialty, an Instagram or portfolio link, or a note. We use the
   phone number only to check your application, and clients never see it.
 
 **On your device**
+
 - Your sign-in session, so you stay signed in, and the notification token if you turned on
   reminders. Signing out removes them from the device.
 
 **Records of important actions**
+
 - A record when someone books, cancels, reports, or applies to be a barber, so we can investigate
   problems and abuse.
 
 **What we don't collect**
+
 - Your location, contacts, photos or payment details. Fade Society doesn't take payments, and you
   pay your barber directly.
 - Analytics, advertising IDs or tracking across other apps and websites.
@@ -90,13 +100,13 @@ shop, services, open times, reviews and replies.
 **Service providers** that run parts of Fade Society for us, only to provide the service and
 under their own privacy and security commitments:
 
-| Provider | What they do | What they handle |
-| --- | --- | --- |
-| Supabase | Database, sign-in and server functions | Everything above |
+| Provider              | What they do                                     | What they handle                      |
+| --------------------- | ------------------------------------------------ | ------------------------------------- |
+| Supabase              | Database, sign-in and server functions           | Everything above                      |
 | Expo (650 Industries) | Delivers phone notifications to Apple and Google | Notification tokens and reminder text |
-| Apple and Google | Deliver notifications to your phone | Notification tokens and reminder text |
-| [Resend] | Sends reminder emails | Your email address and reminder text |
-| [web host] | Hosts the web version of the app | Standard web request information |
+| Apple and Google      | Deliver notifications to your phone              | Notification tokens and reminder text |
+| [Resend]              | Sends reminder emails                            | Your email address and reminder text  |
+| [web host]            | Hosts the web version of the app                 | Standard web request information      |
 
 **When the law requires it,** or to protect someone's safety, we may share information with
 authorities. We'll tell you unless we're not allowed to.
