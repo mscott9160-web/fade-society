@@ -92,10 +92,10 @@ The Supabase schema is an onboarding scaffold. The seed is catalog-first and saf
 
 In the Supabase Dashboard, open **SQL Editor** and run these scripts in this exact order:
 
-1. `supabase/migrations/0001_initial_schema.sql` through `supabase/migrations/0028_appointment_reminders.sql`
+1. `supabase/migrations/0001_initial_schema.sql` through `supabase/migrations/0029_reports_and_blocks.sql`
 2. `supabase/seed.sql`
 
-Use the Supabase CLI migration workflow for a linked project: `npx supabase db push`. The migration range currently extends through `0028_appointment_reminders.sql` and includes auth profile provisioning, provider authorization, messaging (including full conversation history), availability management (weekly hours, days off and single extra times), customer cancellation/rescheduling, account deletion, personal booking links, and appointment reminders (set up with [docs/reminders.md](docs/reminders.md)). The seed creates two studios and four services immediately. It also contains a guarded provider setup block that does nothing until the matching Auth user exists. On reruns, existing availability slot state is preserved so a booked slot is never reopened by the seed. See [docs/incident-runbook.md](docs/incident-runbook.md) for verification and escalation procedures.
+Use the Supabase CLI migration workflow for a linked project: `npx supabase db push`. The migration range currently extends through `0029_reports_and_blocks.sql` and includes auth profile provisioning, provider authorization, messaging (including full conversation history), availability management (weekly hours, days off and single extra times), customer cancellation/rescheduling, account deletion, personal booking links, appointment reminders (set up with [docs/reminders.md](docs/reminders.md)), and reporting and blocking ([docs/reports.md](docs/reports.md)). The seed creates two studios and four services immediately. It also contains a guarded provider setup block that does nothing until the matching Auth user exists. On reruns, existing availability slot state is preserved so a booked slot is never reopened by the seed. See [docs/incident-runbook.md](docs/incident-runbook.md) for verification and escalation procedures.
 
 ### Auth User and Provider Profile
 

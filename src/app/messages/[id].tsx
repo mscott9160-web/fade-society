@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { showAlert } from "@/components/app-alert";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,6 +8,8 @@ import { useBookingTimeZone } from "@/hooks/use-booking-time-zone";
 import { useCustomerTheme } from "@/hooks/use-customer-theme";
 import { formatBookingDate } from "@/domain/date";
 import { getErrorMessage } from "@/domain/error";
+import { getDataMode } from "@/data/supabase-client";
+import type { Message } from "@/domain/models";
 
 export default function ConversationScreen() {
   const { id, conversationId, bookingId } = useLocalSearchParams<{
@@ -57,6 +59,23 @@ export default function ConversationScreen() {
     };
   }, [conversationId, loadConversation, markMessagesRead]);
 
+  const live = getDataMode() === "supabase";
+
+  function openReport(message?: Message) {
+    if (!live || !id) {
+      showAlert("Report or block", "Reporting and blocking work in the live app.");
+      return;
+    }
+    router.push({
+      pathname: "/report",
+      params: {
+        userId: id,
+        name: participant,
+        ...(message ? { messageId: message.id } : {}),
+      },
+    });
+  }
+
   async function submit() {
     const body = draft.trim();
     if (!body || !id || !conversationId || sending || messageError) return;
@@ -103,13 +122,8 @@ export default function ConversationScreen() {
           </Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Report a problem"
-            onPress={() =>
-              showAlert(
-                "Report a problem",
-                "Support will review this conversation in the production version.",
-              )
-            }
+            accessibilityLabel={`Report or block ${participant}`}
+            onPress={() => openReport()}
             style={styles.headerButton}
           >
             <Text style={styles.report}>Report</Text>
@@ -154,10 +168,18 @@ export default function ConversationScreen() {
               minute: "2-digit",
             });
             return (
-              <View
+              <Pressable
                 key={message.id}
                 accessible
                 accessibilityLabel={`${mine ? "You" : participant}: ${message.body}, sent at ${time}`}
+                accessibilityHint={mine ? undefined : "Press and hold to report this message"}
+                accessibilityActions={
+                  mine ? undefined : [{ name: "report", label: "Report message" }]
+                }
+                onAccessibilityAction={(event) => {
+                  if (event.nativeEvent.actionName === "report") openReport(message);
+                }}
+                onLongPress={mine ? undefined : () => openReport(message)}
                 style={[
                   styles.message,
                   mine
@@ -188,7 +210,17 @@ export default function ConversationScreen() {
                 >
                   {time}
                 </Text>
-              </View>
+                {/* A mouse can't press and hold, so the web shows the option. */}
+                {!mine && live && Platform.OS === "web" && (
+                  <Text
+                    accessibilityRole="button"
+                    onPress={() => openReport(message)}
+                    style={[styles.reportMessage, { fontSize: 11 * theme.textScale }]}
+                  >
+                    Report
+                  </Text>
+                )}
+              </Pressable>
             );
           })}
         </ScrollView>
@@ -259,6 +291,7 @@ function createStyles(theme: ReturnType<typeof useCustomerTheme>) {
     message: { alignSelf: "flex-start", borderRadius: 14, padding: 12, maxWidth: "86%" },
     mine: { alignSelf: "flex-end" },
     mineTime: { opacity: 0.75, textAlign: "right" },
+    reportMessage: { color: theme.statusColors.negative, fontWeight: "800", marginTop: 4 },
     body: { color: theme.text, fontSize: 14 * theme.textScale },
     time: { color: theme.secondaryText, fontSize: 11 * theme.textScale, marginTop: 5 },
     error: { marginBottom: 8 },
