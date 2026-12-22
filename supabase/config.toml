@@ -36,3 +36,7 @@ content_path = "./supabase/templates/recovery.html"
 
 [analytics]
 enabled = false
+
+# The scheduled job signs its calls with REMINDER_CRON_SECRET instead of a user's sign-in.
+[functions.send-reminders]
+verify_jwt = false

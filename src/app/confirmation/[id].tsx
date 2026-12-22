@@ -9,6 +9,7 @@ import { useBookingTimeZone } from "@/hooks/use-booking-time-zone";
 import { useCustomerTheme } from "@/hooks/use-customer-theme";
 import { presentBookingStatus } from "@/domain/booking-status";
 import { getErrorMessage } from "@/domain/error";
+import { ReminderOffer } from "@/components/reminder-settings";
 
 const CONFIRMATION_LOAD_TIMEOUT_MS = 15000;
 
@@ -133,6 +134,7 @@ export default function ConfirmationScreen() {
           <Text style={styles.detail}>Price: ${booking.price}</Text>
           <Text style={styles.policy}>Cancellation policy: {booking.cancellationPolicy}</Text>
         </View>
+        <ReminderOffer />
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"

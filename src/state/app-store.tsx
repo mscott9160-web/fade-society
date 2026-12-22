@@ -8,6 +8,7 @@ import React, {
   useState,
 } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { linkThisPhone, unlinkThisPhone } from "@/notifications/phone-reminders";
 import type {
   Barber,
   Booking,
@@ -176,6 +177,16 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const authRequestVersion = useRef(0);
   const authenticatedUserId = useRef<string | null>(null);
+
+  // Keep this phone linked for reminders after each sign-in, without asking for permission:
+  // the Settings switch and the booking confirmation are where people choose to turn them on.
+  const signedInUserId = currentUser?.id;
+  useEffect(() => {
+    if (getDataMode() !== "supabase" || !signedInUserId) return;
+    void linkThisPhone(createSupabaseRepositories().reminder, { ask: false }).catch(
+      () => undefined,
+    );
+  }, [signedInUserId]);
 
   const refreshMessages = useCallback(async () => {
     if (getDataMode() !== "supabase" || !currentUser) return;
@@ -727,7 +738,10 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         if (getDataMode() === "local") return;
         setAuthError(null);
         try {
-          await createSupabaseRepositories().session.signOut();
+          const repositories = createSupabaseRepositories();
+          // Unlink first: once signed out, this phone may no longer remove its own address.
+          await unlinkThisPhone(repositories.reminder);
+          await repositories.session.signOut();
         } catch (error) {
           setAuthError(getErrorMessage(error));
           throw error;
