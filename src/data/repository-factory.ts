@@ -12,6 +12,10 @@ import { createSupabaseSessionRepository } from "./supabase-session-repository";
 import { createSupabaseMessageRepository } from "./supabase-message-repository";
 import { createSupabaseAvailabilityRepository } from "./supabase-availability-repository";
 import { createSupabaseScheduleRepository } from "./supabase-schedule-repository";
+import {
+  createSupabaseReminderRepository,
+  type ReminderRepository,
+} from "./supabase-reminder-repository";
 
 export type AppRepositories = {
   booking: BookingRepository;
@@ -20,6 +24,7 @@ export type AppRepositories = {
   session: SessionRepository;
   message: MessageRepository;
   schedule: ScheduleRepository;
+  reminder: ReminderRepository;
 };
 
 export function createSupabaseRepositories(): AppRepositories {
@@ -30,5 +35,6 @@ export function createSupabaseRepositories(): AppRepositories {
     session: createSupabaseSessionRepository(),
     message: createSupabaseMessageRepository(),
     schedule: createSupabaseScheduleRepository(),
+    reminder: createSupabaseReminderRepository(),
   };
 }

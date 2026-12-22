@@ -1,4 +1,4 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router";
+import { DarkTheme, DefaultTheme, ThemeProvider, useRouter } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, useColorScheme } from "react-native";
@@ -12,8 +12,10 @@ import DemoStatusBanner from "@/components/demo-status-banner";
 import AuthEntryScreen from "@/components/auth-entry-screen";
 import { getDataMode } from "@/data/supabase-client";
 import { useCustomerTheme } from "@/hooks/use-customer-theme";
+import { configureReminderDisplay, onReminderOpened } from "@/notifications/phone-reminders";
 
 SplashScreen.preventAutoHideAsync();
+configureReminderDisplay();
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
@@ -27,9 +29,12 @@ export default function TabLayout() {
 function ThemedApp({ colorScheme }: { colorScheme: ReturnType<typeof useColorScheme> }) {
   const { preferences, authBootstrapState, authError, retryAuthBootstrap } = useAppStore();
   const customerTheme = useCustomerTheme();
+  const router = useRouter();
   useEffect(() => {
     void SplashScreen.hideAsync();
   }, []);
+  // A tapped reminder opens the bookings list.
+  useEffect(() => onReminderOpened((url) => router.push(url as "/bookings")), [router]);
   const app = (
     <ThemeProvider
       value={preferences.darkMode || colorScheme === "dark" ? DarkTheme : DefaultTheme}

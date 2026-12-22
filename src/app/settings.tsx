@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAppStore } from "@/state/app-store";
 import { useCustomerTheme } from "@/hooks/use-customer-theme";
 import { getDataMode } from "@/data/supabase-client";
+import { ReminderSettings } from "@/components/reminder-settings";
 
 const screenReader = Platform.select({
   ios: {
@@ -111,6 +112,7 @@ export default function SettingsScreen() {
             <Text style={styles.link}>Instructions</Text>
           </Pressable>
         </View>
+        {role === "customer" && <ReminderSettings />}
         <View style={[styles.section, { backgroundColor: theme.surface }]}>
           <Text style={[styles.sectionTitle, { color: theme.text, fontSize: scaled(17) }]}>
             Account
