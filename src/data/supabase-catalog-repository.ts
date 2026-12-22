@@ -37,10 +37,13 @@ type BarberRow = {
   studio_id: string;
   specialty: string | null;
   active: boolean;
+  rating_average?: number | string | null;
+  rating_count?: number | null;
   users: { display_name: string } | { display_name: string }[] | null;
 };
 
-const BARBER_COLUMNS = "id, handle, studio_id, specialty, active, users!inner(display_name)";
+const BARBER_COLUMNS =
+  "id, handle, studio_id, specialty, active, rating_average, rating_count, users!inner(display_name)";
 
 type ServiceRow = {
   id: string;
@@ -94,8 +97,9 @@ function mapBarber(row: BarberRow): Barber {
     studioId: row.studio_id,
     specialty: row.specialty ?? "",
     handle: row.handle ?? undefined,
-    // Ratings are not stored in the current schema; zero means unavailable, not a live rating.
-    rating: 0,
+    // Real reviews only; zero means no reviews yet.
+    rating: Number(row.rating_average ?? 0) || 0,
+    reviewCount: row.rating_count ?? 0,
   };
 }
 

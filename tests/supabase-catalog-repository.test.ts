@@ -76,6 +76,8 @@ describe("Supabase catalog repository", () => {
           studio_id: "studio-uuid",
           specialty: null,
           active: true,
+          rating_average: "4.6",
+          rating_count: 5,
           users: { display_name: "Morgan" },
         },
         {
@@ -96,7 +98,8 @@ describe("Supabase catalog repository", () => {
         name: "Morgan",
         studioId: "studio-uuid",
         specialty: "",
-        rating: 0,
+        rating: 4.6,
+        reviewCount: 5,
       },
     ]);
     expect(calls).toContainEqual({ method: "eq", args: ["active", true] });

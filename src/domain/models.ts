@@ -25,6 +25,8 @@ export type Barber = {
   studioId: string;
   specialty: string;
   rating: number;
+  /** How many reviews the rating comes from; absent for demo barbers. */
+  reviewCount?: number;
   /** The barber's booking link name, as in /b/<handle>. */
   handle?: string;
 };

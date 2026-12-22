@@ -11,6 +11,9 @@ import { useBookingTimeZone } from "@/hooks/use-booking-time-zone";
 import { useCustomerTheme } from "@/hooks/use-customer-theme";
 import { presentBookingStatus } from "@/domain/booking-status";
 import { getErrorMessage } from "@/domain/error";
+import { useRouter } from "expo-router";
+import { Stars } from "@/components/stars";
+import { useMyReviews } from "@/hooks/use-my-reviews";
 
 export default function BookingsScreen() {
   const {
@@ -25,6 +28,8 @@ export default function BookingsScreen() {
     restoreBooking,
   } = useAppStore();
   const live = getDataMode() === "supabase";
+  const router = useRouter();
+  const myReviews = useMyReviews();
   const theme = useCustomerTheme();
   const styles = createStyles(theme);
   const bookingTimeZone = useBookingTimeZone();
@@ -255,6 +260,29 @@ export default function BookingsScreen() {
                   <Text style={[styles.meta, { color: theme.secondaryText }]}>
                     {status.explanation}
                   </Text>
+                  {live && booking.status === "completed" && (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        myReviews.has(booking.id)
+                          ? `Change your review of ${booking.serviceName} with ${booking.barberName}`
+                          : `Rate your visit with ${booking.barberName}`
+                      }
+                      onPress={() =>
+                        router.push({ pathname: "/review", params: { bookingId: booking.id } })
+                      }
+                      style={[styles.secondaryButton, styles.reviewButton]}
+                    >
+                      {myReviews.has(booking.id) ? (
+                        <View style={styles.reviewRow}>
+                          <Stars rating={myReviews.get(booking.id)!.rating} />
+                          <Text style={styles.secondaryText}>Change review</Text>
+                        </View>
+                      ) : (
+                        <Text style={styles.secondaryText}>Rate your visit</Text>
+                      )}
+                    </Pressable>
+                  )}
                   {!live && booking.status === "cancelled" && (
                     <Pressable
                       accessibilityRole="button"
@@ -452,6 +480,8 @@ function createStyles(theme: ReturnType<typeof useCustomerTheme>) {
       marginBottom: 14,
     },
     mutedCard: { opacity: 0.72 },
+    reviewButton: { marginTop: 12, alignSelf: "flex-start", paddingHorizontal: 14 },
+    reviewRow: { flexDirection: "row", alignItems: "center", gap: 10 },
     cardTop: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
     service: { color: theme.text, fontSize: 18 * theme.textScale, fontWeight: "800" },
     meta: { color: theme.secondaryText, marginTop: 5, fontSize: 14 * theme.textScale },
