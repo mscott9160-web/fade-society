@@ -16,6 +16,10 @@ import {
   createSupabaseReminderRepository,
   type ReminderRepository,
 } from "./supabase-reminder-repository";
+import {
+  createSupabaseSafetyRepository,
+  type SafetyRepository,
+} from "./supabase-safety-repository";
 
 export type AppRepositories = {
   booking: BookingRepository;
@@ -25,6 +29,7 @@ export type AppRepositories = {
   message: MessageRepository;
   schedule: ScheduleRepository;
   reminder: ReminderRepository;
+  safety: SafetyRepository;
 };
 
 export function createSupabaseRepositories(): AppRepositories {
@@ -36,5 +41,6 @@ export function createSupabaseRepositories(): AppRepositories {
     message: createSupabaseMessageRepository(),
     schedule: createSupabaseScheduleRepository(),
     reminder: createSupabaseReminderRepository(),
+    safety: createSupabaseSafetyRepository(),
   };
 }

@@ -139,6 +139,15 @@ export default function SettingsScreen() {
           {getDataMode() === "supabase" && (
             <Pressable
               accessibilityRole="button"
+              onPress={() => router.push("/blocked")}
+              style={styles.deleteLink}
+            >
+              <Text style={[styles.link, { fontSize: scaled(14) }]}>Blocked people</Text>
+            </Pressable>
+          )}
+          {getDataMode() === "supabase" && (
+            <Pressable
+              accessibilityRole="button"
               onPress={() => router.push("/delete-account")}
               style={styles.deleteLink}
             >
