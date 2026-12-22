@@ -18,6 +18,10 @@ type CatalogQuery<Row> = PromiseLike<QueryResult<Row>> & {
 
 export type CatalogClient = {
   from: <Row>(table: string) => CatalogQuery<Row>;
+  rpc: (
+    name: "set_my_booking_handle",
+    args: { p_handle: string },
+  ) => PromiseLike<{ data: string | null; error: Error | null }>;
 };
 
 type StudioRow = {
@@ -29,11 +33,14 @@ type StudioRow = {
 
 type BarberRow = {
   id: string;
+  handle?: string | null;
   studio_id: string;
   specialty: string | null;
   active: boolean;
   users: { display_name: string } | { display_name: string }[] | null;
 };
+
+const BARBER_COLUMNS = "id, handle, studio_id, specialty, active, users!inner(display_name)";
 
 type ServiceRow = {
   id: string;
@@ -86,6 +93,7 @@ function mapBarber(row: BarberRow): Barber {
     name: getDisplayName(row.users),
     studioId: row.studio_id,
     specialty: row.specialty ?? "",
+    handle: row.handle ?? undefined,
     // Ratings are not stored in the current schema; zero means unavailable, not a live rating.
     rating: 0,
   };
@@ -124,14 +132,30 @@ export function createSupabaseCatalogRepository(client?: CatalogClient | null): 
     },
 
     listBarbers: async (studioId) => {
-      let query = supabase()
-        .from<BarberRow>("barbers")
-        .select("id, studio_id, specialty, active, users!inner(display_name)")
-        .eq("active", true);
+      let query = supabase().from<BarberRow>("barbers").select(BARBER_COLUMNS).eq("active", true);
       if (studioId) query = query.eq("studio_id", studioId);
       const result = await query;
       throwIfError(result.error);
       return (result.data ?? []).filter((row) => row.active).map(mapBarber);
+    },
+
+    findBarberByHandle: async (handle) => {
+      const result = await supabase()
+        .from<BarberRow>("barbers")
+        .select(BARBER_COLUMNS)
+        .eq("handle", handle.trim().toLowerCase())
+        .eq("active", true)
+        .limit(1);
+      throwIfError(result.error);
+      const row = (result.data ?? []).find((item) => item.active);
+      return row ? mapBarber(row) : undefined;
+    },
+
+    setMyBookingHandle: async (handle) => {
+      const result = await supabase().rpc("set_my_booking_handle", { p_handle: handle });
+      throwIfError(result.error);
+      if (!result.data) throw new Error("Your link name was not saved.");
+      return result.data;
     },
 
     listServices: async (barberId) => {

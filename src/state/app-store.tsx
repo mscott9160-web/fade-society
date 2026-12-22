@@ -45,7 +45,7 @@ import {
   validatePersistedState,
 } from "./app-store-core";
 import { CANCELLATION_POLICY } from "@/domain/cancellation";
-import { services as localServices } from "@/domain/catalog";
+import { barbers as localBarbers, services as localServices } from "@/domain/catalog";
 import { getDataMode } from "@/data/supabase-client";
 import { isSessionEnded } from "@/data/supabase-session-repository";
 import { createSupabaseRepositories } from "@/data/repository-factory";
@@ -89,6 +89,10 @@ type AppStore = {
     bufferMinutes: number,
   ) => Promise<WeeklySchedule>;
   setDayOff: (barberId: string, day: string, off: boolean) => Promise<WeeklySchedule>;
+  /** The id of the active barber with this booking link name, if any. */
+  findBarberIdByHandle: (handle: string) => Promise<string | undefined>;
+  /** Changes the signed-in barber's booking link name. */
+  setMyBookingHandle: (handle: string) => Promise<string>;
   listProviderSlots: (
     barberId: string,
     from: string,
@@ -437,6 +441,25 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     if (getDataMode() === "local") throw new Error("Weekly hours need the live app.");
     return createSupabaseRepositories().schedule.setDayOff(barberId, day, off);
   }, []);
+  const findBarberIdByHandle = useCallback(async (handle: string) => {
+    const wanted = handle.trim().toLowerCase();
+    if (getDataMode() === "local")
+      return localBarbers.find((barber) => barber.handle === wanted)?.id;
+    return (await createSupabaseRepositories().catalog.findBarberByHandle(wanted))?.id;
+  }, []);
+  const setMyBookingHandle = useCallback(
+    async (handle: string) => {
+      if (getDataMode() === "local") throw new Error("Booking links need the live app.");
+      const saved = await createSupabaseRepositories().catalog.setMyBookingHandle(handle);
+      setBarbers((current) =>
+        current.map((barber) =>
+          barber.id === currentUser?.id ? { ...barber, handle: saved } : barber,
+        ),
+      );
+      return saved;
+    },
+    [currentUser],
+  );
   const listProviderSlots = useCallback(
     async (barberId: string, from: string, to: string) => {
       if (getDataMode() === "local" || !currentUser) return [];
@@ -578,6 +601,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       getWeeklySchedule,
       setWeeklyHours,
       setDayOff,
+      findBarberIdByHandle,
+      setMyBookingHandle,
       listProviderSlots,
       addProviderSlot,
       removeProviderSlot,
@@ -774,6 +799,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       getWeeklySchedule,
       setWeeklyHours,
       setDayOff,
+      findBarberIdByHandle,
+      setMyBookingHandle,
       listProviderSlots,
       addProviderSlot,
       removeProviderSlot,

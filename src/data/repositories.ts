@@ -51,6 +51,10 @@ export type BookingRepository = {
 export type CatalogRepository = {
   listStudios: () => Promise<Studio[]>;
   listBarbers: (studioId?: string) => Promise<Barber[]>;
+  /** The active barber with this booking link name, if any. */
+  findBarberByHandle: (handle: string) => Promise<Barber | undefined>;
+  /** Changes the signed-in barber's booking link name and returns the saved one. */
+  setMyBookingHandle: (handle: string) => Promise<string>;
   listServices: (barberId: string) => Promise<Service[]>;
   listAvailability: (barberId: string, from: string, to: string) => Promise<AvailabilitySlot[]>;
 };

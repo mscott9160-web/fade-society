@@ -25,6 +25,8 @@ export type Barber = {
   studioId: string;
   specialty: string;
   rating: number;
+  /** The barber's booking link name, as in /b/<handle>. */
+  handle?: string;
 };
 
 export type Service = {

@@ -7,6 +7,7 @@ import { getDataMode } from "@/data/supabase-client";
 import { getLocalDateKey } from "@/domain/date";
 import type { Booking } from "@/domain/models";
 import { useBookingTimeZone } from "@/hooks/use-booking-time-zone";
+import { BookingLinkCard } from "@/components/booking-link-card";
 import { useCustomerTheme } from "@/hooks/use-customer-theme";
 
 export default function ProfileScreen() {
@@ -84,6 +85,7 @@ export default function ProfileScreen() {
                 </View>
               ))}
             </View>
+            {providerBarber?.handle && <BookingLinkCard handle={providerBarber.handle} />}
             <View style={[styles.card, { backgroundColor: theme.surface }]}>
               <Text style={[styles.cardTitle, { color: theme.text }]}>Provider workspace</Text>
               <Text style={[styles.cardText, { color: theme.secondaryText }]}>
