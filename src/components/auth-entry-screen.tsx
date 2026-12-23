@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { useAppStore } from "@/state/app-store";
 import { getErrorMessage } from "@/domain/error";
+import { LegalDocument } from "@/components/legal-document";
 
 type Mode = "signIn" | "signUp" | "forgot" | "reset";
 
@@ -52,6 +53,7 @@ export default function AuthEntryScreen() {
   const [code, setCode] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reading, setReading] = useState<"privacy" | "terms" | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const copy = COPY[mode];
 
@@ -112,6 +114,8 @@ export default function AuthEntryScreen() {
       setSubmitting(false);
     }
   };
+
+  if (reading) return <LegalDocument name={reading} onBack={() => setReading(null)} />;
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -195,6 +199,27 @@ export default function AuthEntryScreen() {
               {message}
             </Text>
           )}
+          {mode === "signUp" && (
+            <Text style={styles.agree}>
+              By creating an account you agree to the{" "}
+              <Text
+                accessibilityRole="link"
+                onPress={() => setReading("terms")}
+                style={styles.agreeLink}
+              >
+                Terms of Service
+              </Text>{" "}
+              and the{" "}
+              <Text
+                accessibilityRole="link"
+                onPress={() => setReading("privacy")}
+                style={styles.agreeLink}
+              >
+                Privacy Policy
+              </Text>
+              .
+            </Text>
+          )}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={copy.action}
@@ -261,6 +286,8 @@ function Field({ label, ...props }: { label: string } & React.ComponentProps<typ
 }
 
 const styles = StyleSheet.create({
+  agree: { color: "#736C62", fontSize: 13, lineHeight: 19, marginTop: 4, marginBottom: 4 },
+  agreeLink: { color: "#8A6A3A", fontWeight: "800", textDecorationLine: "underline" },
   flex: { flex: 1 },
   safeArea: { flex: 1, backgroundColor: "#F5F0EA" },
   container: {

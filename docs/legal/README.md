@@ -42,9 +42,10 @@ or analytics, or a new service provider. Things to update now if they change:
 
 ## Still to build after review
 
-- Pages at `/privacy` and `/terms` in the app and website, showing the final text.
-- Links on the sign-up screen ("By creating an account you agree to the Terms and Privacy
-  Policy") and in Settings.
+- Built: pages at `/privacy` and `/terms`, readable signed in or out, with links on the sign-up
+  screen and in Settings. They show these files, with a "Draft, not yet in effect" banner. After
+  editing either file, run `node scripts/legal-documents.mjs` (a test fails until you do). When the
+  final text is approved, set `LEGAL_STATUS` to `"final"` in `src/legal/status.ts`.
 - The privacy policy web address in the App Store Connect and Google Play listings, next to
   `/delete-account`.
 - The App Store privacy "nutrition label" and Google Play Data safety form. Answer them from the
