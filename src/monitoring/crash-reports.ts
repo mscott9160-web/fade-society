@@ -57,11 +57,16 @@ export function createCrashReporter(rpc: Rpc | null, platform: string, appVersio
   };
 }
 
-const client = getDataMode() === "supabase" ? getSupabaseClient() : null;
-
 /** Reports an error to the team. Does nothing in demo mode. */
 export const reportCrash = createCrashReporter(
-  client ? (name, args) => client.rpc(name, args) : null,
+  getDataMode() === "supabase"
+    ? // The client is made on first use: making it while the app loads breaks the web build,
+      // which renders pages where there is no browser window.
+      (name, args) => {
+        const client = getSupabaseClient();
+        return client ? client.rpc(name, args) : Promise.resolve();
+      }
+    : null,
   Platform.OS,
   Constants.expoConfig?.version,
 );
