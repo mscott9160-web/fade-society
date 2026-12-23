@@ -46,16 +46,20 @@ select id, name, address from public.studios where name ilike '%crown%';
 
 ## Approving
 
+Copy the application's `submitted_at` from the queue when you start checking it. Approval needs
+it: if the applicant changes and re-sends the application while you check, approval is refused,
+and you check the new details and use the new time.
+
 A new shop (this creates the shop with the applicant's services):
 
 ```sql
-select public.approve_barber_application('<application id>');
+select public.approve_barber_application('<application id>', '<submitted_at>');
 ```
 
 Joining a shop that is already listed (it keeps that shop's services):
 
 ```sql
-select public.approve_barber_application('<application id>', '<studio id>');
+select public.approve_barber_application('<application id>', '<submitted_at>', '<studio id>');
 ```
 
 The next time the barber opens the app, the Apply screen shows "You're approved" and sends them
