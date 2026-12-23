@@ -24,7 +24,8 @@ const COPY: Record<Mode, { title: string; subtitle: string; action: string }> = 
   },
   signUp: {
     title: "Join the Society.",
-    subtitle: "Create an account to book your next cut.",
+    subtitle:
+      "Create an account to book your next cut. Barbers: create one, then apply from Profile.",
     action: "Create account",
   },
   forgot: {

@@ -62,6 +62,7 @@ export default function AppTabs() {
       <Tabs.Screen name="blocked" options={{ href: null }} />
       <Tabs.Screen name="review" options={{ href: null }} />
       <Tabs.Screen name="my-reviews" options={{ href: null }} />
+      <Tabs.Screen name="apply" options={{ href: null }} />
       {(["today", "index", "find", "bookings", "messages", "profile"] as const)
         .filter(
           (name) =>
