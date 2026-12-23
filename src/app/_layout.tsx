@@ -1,4 +1,10 @@
-import { DarkTheme, DefaultTheme, ThemeProvider, useRouter } from "expo-router";
+import {
+  DarkTheme,
+  DefaultTheme,
+  ThemeProvider,
+  useRouter,
+  type ErrorBoundaryProps,
+} from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, useColorScheme } from "react-native";
@@ -13,9 +19,36 @@ import AuthEntryScreen from "@/components/auth-entry-screen";
 import { getDataMode } from "@/data/supabase-client";
 import { useCustomerTheme } from "@/hooks/use-customer-theme";
 import { configureReminderDisplay, onReminderOpened } from "@/notifications/phone-reminders";
+import { installCrashHandlers, reportCrash } from "@/monitoring/crash-reports";
 
 SplashScreen.preventAutoHideAsync();
 configureReminderDisplay();
+installCrashHandlers();
+
+/** Shown instead of the app when a screen crashes, so people can recover. The crash is reported. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    void reportCrash(error, { screen: "app", fatal: false });
+  }, [error]);
+  return (
+    <View style={styles.state}>
+      <Text accessibilityRole="alert" style={styles.stateTitle}>
+        Something went wrong.
+      </Text>
+      <Text style={styles.stateMessage}>
+        Sorry about that. Try again, and if it keeps happening, close and reopen the app.
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Try again"
+        onPress={() => void retry()}
+        style={styles.retry}
+      >
+        <Text style={styles.retryText}>Try again</Text>
+      </Pressable>
+    </View>
+  );
+}
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
