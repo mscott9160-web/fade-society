@@ -11,7 +11,7 @@ app, with tests in `tests/database/security-fixes.test.ts`.
 | Critical (online only) | Before update 21, the message read rule compared a column with itself, so anyone in one conversation could read every message.                | Already fixed by update 21. **Apply update 21 before anyone real uses the online database.**                                                          |
 | High                   | A barber could book their own times, mark them completed straight away and review themselves, again and again.                                | No booking or reviewing your own shop; completed and no-show only once the visit has started; a rating counts each client once (their latest review). |
 | Medium                 | One account could hold a barber's whole calendar with waiting requests, and a blocked person could still book.                                | At most 2 waiting requests per barber and 5 in total; blocked people can't book.                                                                      |
-| Medium                 | The moderation runbook said to delete abusive users from the dashboard, which fails for anyone who has sent a message and skips the clean-up. | `docs/reports.md` now says ban first. A team-only delete function is still to build.                                                                  |
+| Medium                 | The moderation runbook said to delete abusive users from the dashboard, which fails for anyone who has sent a message and skips the clean-up. | `docs/reports.md` now says ban first, then run `delete_account_as_team` (update 35).                                                                  |
 | Medium                 | Weak sign-in settings: 6-character passwords, a reset code that lasts an hour.                                                                | Passwords of at least 10 characters (app and `config.toml`); the reset code lasts 15 minutes.                                                         |
 | Low                    | An empty name fell back to the start of the email address, shown to barbers and on reviews; names had no length limit.                        | The app requires a name of 2 to 40 characters; the database falls back to "Client" and keeps 40 characters.                                           |
 | Low                    | A client could move a confirmed appointment and it stayed confirmed.                                                                          | Moving a confirmed appointment sends it back to the barber to confirm.                                                                                |
@@ -36,7 +36,6 @@ In the Supabase dashboard for the online project:
 
 ## Still open
 
-- A team-only function to delete an account with the same clean-up as in-app deletion.
 - Approving an application should refuse if the applicant changed it after the team's check.
 - Two barbers with the same name approved at the same moment can clash on their link name. The
   team approves one at a time, so this is unlikely.

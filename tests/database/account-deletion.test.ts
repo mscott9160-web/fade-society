@@ -133,3 +133,44 @@ describe("deleting an account", () => {
     expect(error).not.toBeNull();
   });
 });
+
+describe("the team removing an account", () => {
+  const teamDelete = (userId: string, reason = "Abusive messages to barbers") =>
+    admin.rpc("delete_account_as_team", { p_user_id: userId, p_reason: reason });
+
+  it("removes a barber with upcoming appointments, frees the times and records why", async () => {
+    const client = await signUp("Kept Client");
+    const slot = await openSlot(barber.id);
+    const upcoming = await book(client, slot.start);
+    const { conversationId } = (await client.messages.listThreads(client.id)).find(
+      (item) => item.bookingId === upcoming.id,
+    )!;
+    await barber.messages.send(barber.id, conversationId, "Rude message", randomUUID());
+
+    expect((await teamDelete(barber.id)).error).toBeNull();
+
+    expect(await exists(barber.id)).toBe(false);
+    expect(await exists(client.id)).toBe(true);
+    const row = must(await admin.from("bookings").select("status").eq("id", upcoming.id).single());
+    expect(row.status).toBe("cancelled");
+    const events = must(
+      await admin
+        .from("audit_events")
+        .select("metadata")
+        .eq("event_type", "account_deleted_by_team")
+        .eq("entity_id", barber.id),
+    );
+    expect(events).toEqual([{ metadata: { reason: "Abusive messages to barbers" } }]);
+  });
+
+  it("needs a reason, and only the team can run it", async () => {
+    const client = await signUp("Abusive Client");
+    expect((await teamDelete(client.id, "")).error?.message).toMatch(/reason/);
+    const { error } = await client.client.rpc("delete_account_as_team", {
+      p_user_id: barber.id,
+      p_reason: "Trying it myself",
+    });
+    expect(error?.message).toMatch(/permission denied/);
+    expect(await exists(barber.id)).toBe(true);
+  });
+});

@@ -34,7 +34,15 @@ update reports set status = 'resolved' where id = '<report id>';
 To stop an abusive account, **ban it first**: **Authentication > Users**, open the user, **Ban
 user**. That signs them out and stops new sign-ins straight away, and keeps the evidence.
 
-Deleting the user from the dashboard does **not** run the app's account-deletion clean-up, and it
-fails for anyone who has sent a message. Until there is a team-only delete function, leave banned
-accounts in place and ask their barbers to decline any requests still waiting, which frees those
-times.
+To remove the account for good, run this in the **SQL Editor** (never delete the user from
+**Authentication > Users**: that skips the clean-up and fails for anyone who has sent a message):
+
+```sql
+select delete_account_as_team('<user id>', 'Why, in a few words');
+```
+
+It does what deleting an account in the app does, and also cancels a barber's upcoming
+appointments and frees those times. The reason is kept in `audit_events`
+(`account_deleted_by_team`). It refuses if the person is the only owner of a shop with other
+members; make someone else an owner first. Tell the affected clients their appointment was
+cancelled. They could sign up again with the same email, so keep the ban in mind if they return.
