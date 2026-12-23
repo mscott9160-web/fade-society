@@ -1,7 +1,7 @@
 import type { AvailabilitySlot, Barber, Service, Studio } from "@/domain/models";
 import type { CatalogRepository } from "./repositories";
 import { cleanTimeZone } from "../domain/time-zone";
-import { getSupabaseClient } from "./supabase-client";
+import { getSupabaseClient, supabaseClientConfig } from "./supabase-client";
 
 type QueryResult<Row> = {
   data: Row[] | null;
@@ -39,11 +39,13 @@ type BarberRow = {
   active: boolean;
   rating_average?: number | string | null;
   rating_count?: number | null;
+  photo_path?: string | null;
+  photo_updated_at?: string | null;
   users: { display_name: string } | { display_name: string }[] | null;
 };
 
 const BARBER_COLUMNS =
-  "id, handle, studio_id, specialty, active, rating_average, rating_count, users!inner(display_name)";
+  "id, handle, studio_id, specialty, active, rating_average, rating_count, photo_path, photo_updated_at, users!inner(display_name)";
 
 type ServiceRow = {
   id: string;
@@ -90,6 +92,20 @@ function mapStudio(row: StudioRow): Studio {
   };
 }
 
+/**
+ * The public address of a barber's photo. The update time is added so a new photo replaces the
+ * old one in every phone's image cache.
+ */
+export function barberPhotoUrl(
+  path: string | null | undefined,
+  updatedAt: string | null | undefined,
+  baseUrl = supabaseClientConfig?.url,
+): string | undefined {
+  if (!path || !baseUrl) return undefined;
+  const version = updatedAt ? `?v=${new Date(updatedAt).getTime()}` : "";
+  return `${baseUrl.replace(/\/$/, "")}/storage/v1/object/public/barber-photos/${path}${version}`;
+}
+
 function mapBarber(row: BarberRow): Barber {
   return {
     id: row.id,
@@ -100,6 +116,7 @@ function mapBarber(row: BarberRow): Barber {
     // Real reviews only; zero means no reviews yet.
     rating: Number(row.rating_average ?? 0) || 0,
     reviewCount: row.rating_count ?? 0,
+    photoUrl: barberPhotoUrl(row.photo_path, row.photo_updated_at),
   };
 }
 

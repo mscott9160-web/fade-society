@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { BarberAvatar } from "@/components/barber-avatar";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -192,7 +193,12 @@ function BookingFlow({ barberId }: { barberId?: string }) {
           <Text style={styles.link}>Back to Find</Text>
         </Pressable>
         <View style={styles.profile}>
-          <View style={styles.avatar} />
+          <BarberAvatar
+            name={profile.barber.name}
+            photoUrl={profile.barber.photoUrl}
+            size={74}
+            style={styles.avatar}
+          />
           <Text style={[styles.title, styles.profileTitle]}>{profile.barber.name}</Text>
           <Text style={[styles.meta, styles.profileMeta]}>
             {[
@@ -392,13 +398,7 @@ function createStyles(theme: ReturnType<typeof useCustomerTheme>) {
       alignItems: "center",
       marginBottom: 20,
     },
-    avatar: {
-      width: 74,
-      height: 74,
-      borderRadius: 37,
-      backgroundColor: "#D9B778",
-      marginBottom: 12,
-    },
+    avatar: { marginBottom: 12 },
     title: {
       color: theme.text,
       fontSize: 26 * theme.textScale,

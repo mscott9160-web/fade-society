@@ -53,6 +53,14 @@
         {
           "color": "#208AEF"
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Fade Society uses your photos so you can add a profile photo for clients to see.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

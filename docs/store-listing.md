@@ -73,15 +73,16 @@ Tracking: **No.** Nothing is used for advertising or shared with data brokers.
 | User ID                        | Yes       | Yes                  | App functionality           |
 | Device ID (notification token) | Yes       | Yes                  | App functionality           |
 | Crash data                     | Yes       | Yes                  | App functionality (fixing crashes) |
-| Location, contacts, photos, payment, browsing, search history | No | | |
+| Photos (barbers' profile photo only) | Yes | Yes                  | App functionality           |
+| Location, contacts, payment, browsing, search history | No | | |
 
 ## Google Play Data safety answers
 
 - **Data shared with third parties:** No. Service providers acting for us (Supabase, Expo push,
   email sending) don't count as sharing.
 - **Data collected:** personal info (name, email; phone for barbers), messages and other
-  user-generated content, app info and performance (crash logs), device or other IDs (user ID,
-  notification token).
+  user-generated content, photos (barbers' profile photo), app info and performance (crash
+  logs), device or other IDs (user ID, notification token).
 - **Purposes:** app functionality, account management, fraud prevention and security (reports),
   analytics: **no**.
 - **Encrypted in transit:** Yes.

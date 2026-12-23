@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 
 const SUPABASE = "supabase@3.7.0";
 const UNUSED =
-  "studio,imgproxy,realtime,storage-api,logflare,vector,supavisor,postgres-meta,edge-runtime,mailpit";
+  "studio,imgproxy,realtime,logflare,vector,supavisor,postgres-meta,edge-runtime,mailpit";
 
 const npx = (args, options = {}) =>
   spawnSync("npx", ["--yes", ...args], {

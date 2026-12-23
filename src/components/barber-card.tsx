@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { Barber, Studio } from "@/domain/models";
+import { BarberAvatar } from "@/components/barber-avatar";
 import { useCustomerTheme } from "@/hooks/use-customer-theme";
 
 type BarberCardProps = {
@@ -28,6 +29,7 @@ export function BarberCard({ barber, studio, onPress, note }: BarberCardProps) {
       onPress={onPress}
       style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}
     >
+      <BarberAvatar name={barber.name} photoUrl={barber.photoUrl} size={52} />
       <View style={styles.content}>
         <Text style={[styles.name, { color: theme.text, fontSize: 17 * theme.textScale }]}>
           {barber.name}
@@ -69,6 +71,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 12,
   },
   content: { flex: 1, minWidth: 0 },
   name: { color: "#171717", fontSize: 17, fontWeight: "800" },

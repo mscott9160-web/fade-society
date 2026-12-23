@@ -47,6 +47,7 @@ import {
 } from "./app-store-core";
 import { CANCELLATION_POLICY } from "@/domain/cancellation";
 import { barbers as localBarbers, services as localServices } from "@/domain/catalog";
+import { createSupabasePhotoRepository } from "@/data/supabase-photo-repository";
 import { getDataMode } from "@/data/supabase-client";
 import { isSessionEnded } from "@/data/supabase-session-repository";
 import { createSupabaseRepositories } from "@/data/repository-factory";
@@ -749,6 +750,13 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       },
       deleteAccount: async () => {
         if (getDataMode() === "local") throw new Error("Account deletion needs the live app.");
+        // The photo file goes first: once the account is gone, nobody can remove it. If the
+        // deletion is then refused (upcoming appointments), the barber can add a photo again.
+        const me = currentUser;
+        if (me && barbers.find((barber) => barber.id === me.id)?.photoUrl)
+          await createSupabasePhotoRepository()
+            .remove(me.id)
+            .catch(() => undefined);
         await createSupabaseRepositories().session.deleteAccount();
         setAuthNotice("Your account was deleted.");
       },
