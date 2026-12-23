@@ -125,6 +125,8 @@ describe("tapping a reminder", () => {
     notifications.listener?.({
       notification: { request: { content: { data: { url: "https://elsewhere.example" } } } },
     });
+    for (const url of ["//elsewhere.example", "/delete-account", "/profile"])
+      notifications.listener?.({ notification: { request: { content: { data: { url } } } } });
     expect(open).toHaveBeenCalledTimes(1);
     expect(open).toHaveBeenCalledWith("/bookings");
     stop();

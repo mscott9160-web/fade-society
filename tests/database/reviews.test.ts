@@ -112,7 +112,8 @@ describe("leaving a review", () => {
     await review(bo, await visit(place, bo), 4);
     await review(ann, await visit(place, ann), 4);
 
-    expect(await score(place.barber.id)).toEqual({ rating_average: 4.3, rating_count: 3 });
+    // Each client counts once, with their latest review (update 0034): Ann 4, Bo 4.
+    expect(await score(place.barber.id)).toEqual({ rating_average: 4, rating_count: 2 });
   });
 });
 

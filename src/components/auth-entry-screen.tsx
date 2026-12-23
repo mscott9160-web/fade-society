@@ -16,6 +16,9 @@ import { getErrorMessage } from "@/domain/error";
 
 type Mode = "signIn" | "signUp" | "forgot" | "reset";
 
+/** Matches minimum_password_length in supabase/config.toml and the online project. */
+const MIN_PASSWORD = 10;
+
 const COPY: Record<Mode, { title: string; subtitle: string; action: string }> = {
   signIn: {
     title: "Welcome back.",
@@ -78,17 +81,27 @@ export default function AuthEntryScreen() {
         await sendCode();
       } else if (mode === "reset") {
         if (!/^\d{6}$/.test(code.trim())) throw new Error("Enter the 6-digit code from the email.");
-        if (!password) throw new Error("Choose a new password.");
+        if (password.length < MIN_PASSWORD)
+          throw new Error(`Choose a password of at least ${MIN_PASSWORD} characters.`);
         // Success signs them in and the app opens; nothing else to show here.
         await resetPassword({ email: email.trim(), code: code.trim(), newPassword: password });
       } else {
+        if (mode === "signUp") {
+          const name = displayName.trim();
+          if (name.length < 2 || name.length > 40)
+            throw new Error(
+              "Enter your name (2 to 40 characters). Barbers see it on your bookings.",
+            );
+          if (password.length < MIN_PASSWORD)
+            throw new Error(`Choose a password of at least ${MIN_PASSWORD} characters.`);
+        }
         const result =
           mode === "signIn"
             ? await signIn({ email: email.trim(), password })
             : await signUp({
                 email: email.trim(),
                 password,
-                displayName: displayName.trim() || undefined,
+                displayName: displayName.trim(),
               });
         if (result.requiresEmailConfirmation)
           setMessage("Account created. Check your email to confirm your account, then sign in.");
@@ -155,7 +168,9 @@ export default function AuthEntryScreen() {
               label={mode === "reset" ? "New password" : "Password"}
               value={password}
               onChangeText={setPassword}
-              placeholder={mode === "reset" ? "Choose a new password" : "Your password"}
+              placeholder={
+                mode === "signIn" ? "Your password" : `At least ${MIN_PASSWORD} characters`
+              }
               autoComplete={mode === "signIn" ? "current-password" : "new-password"}
               secureTextEntry
             />
