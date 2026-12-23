@@ -145,6 +145,20 @@ export default function SettingsScreen() {
               <Text style={[styles.link, { fontSize: scaled(14) }]}>Blocked people</Text>
             </Pressable>
           )}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/privacy")}
+            style={styles.deleteLink}
+          >
+            <Text style={[styles.link, { fontSize: scaled(14) }]}>Privacy policy</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/terms")}
+            style={styles.deleteLink}
+          >
+            <Text style={[styles.link, { fontSize: scaled(14) }]}>Terms of service</Text>
+          </Pressable>
           {getDataMode() === "supabase" && (
             <Pressable
               accessibilityRole="button"

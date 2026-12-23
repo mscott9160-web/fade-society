@@ -2,6 +2,7 @@ import {
   DarkTheme,
   DefaultTheme,
   ThemeProvider,
+  usePathname,
   useRouter,
   type ErrorBoundaryProps,
 } from "expo-router";
@@ -20,6 +21,7 @@ import { getDataMode } from "@/data/supabase-client";
 import { useCustomerTheme } from "@/hooks/use-customer-theme";
 import { configureReminderDisplay, onReminderOpened } from "@/notifications/phone-reminders";
 import { installCrashHandlers, reportCrash } from "@/monitoring/crash-reports";
+import { LegalDocument } from "@/components/legal-document";
 
 SplashScreen.preventAutoHideAsync();
 configureReminderDisplay();
@@ -63,6 +65,7 @@ function ThemedApp({ colorScheme }: { colorScheme: ReturnType<typeof useColorSch
   const { preferences, authBootstrapState, authError, retryAuthBootstrap } = useAppStore();
   const customerTheme = useCustomerTheme();
   const router = useRouter();
+  const pathname = usePathname();
   useEffect(() => {
     void SplashScreen.hideAsync();
   }, []);
@@ -112,6 +115,20 @@ function ThemedApp({ colorScheme }: { colorScheme: ReturnType<typeof useColorSch
             <Text style={styles.retryText}>Retry</Text>
           </Pressable>
         </View>
+      </ThemeProvider>
+    );
+  // The store listings link to these, so they open without signing in.
+  if (
+    authBootstrapState === "unauthenticated" &&
+    (pathname === "/privacy" || pathname === "/terms")
+  )
+    return (
+      <ThemeProvider value={DefaultTheme}>
+        <SystemBars dark={false} />
+        <LegalDocument
+          name={pathname === "/privacy" ? "privacy" : "terms"}
+          onBack={() => router.replace("/")}
+        />
       </ThemeProvider>
     );
   if (authBootstrapState === "unauthenticated")

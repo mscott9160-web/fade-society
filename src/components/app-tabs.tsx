@@ -57,6 +57,8 @@ export default function AppTabs() {
       <Tabs.Screen name="availability" options={{ href: null }} />
       <Tabs.Screen name="weekly-hours" options={{ href: null }} />
       <Tabs.Screen name="delete-account" options={{ href: null }} />
+      <Tabs.Screen name="privacy" options={{ href: null }} />
+      <Tabs.Screen name="terms" options={{ href: null }} />
       <Tabs.Screen name="b/[handle]" options={{ href: null }} />
       <Tabs.Screen name="report" options={{ href: null }} />
       <Tabs.Screen name="blocked" options={{ href: null }} />
