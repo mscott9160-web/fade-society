@@ -55,7 +55,8 @@
     "supabase:migrations": "npx supabase migration list",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:database": "node scripts/test-database.mjs"
+    "test:database": "node scripts/test-database.mjs",
+    "test:load": "node scripts/test-database.mjs --load"
   },
   "private": true
 }

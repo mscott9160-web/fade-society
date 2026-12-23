@@ -32,7 +32,11 @@ try {
   );
   if (!values.API_URL || !values.ANON_KEY || !values.SERVICE_ROLE_KEY)
     throw new Error("Could not read the local Supabase settings.");
-  const tests = npx(["vitest", "run", "--config", "vitest.database.config.ts"], {
+  // --load runs the load tests instead (npm run test:load).
+  const config = process.argv.includes("--load")
+    ? "vitest.load.config.ts"
+    : "vitest.database.config.ts";
+  const tests = npx(["vitest", "run", "--config", config], {
     stdio: "inherit",
     env: {
       ...process.env,
