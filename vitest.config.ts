@@ -1,6 +1,6 @@
 import { configDefaults, defineConfig } from "vitest/config";
 
-// Database tests need a running local Supabase: npm run test:database.
+// Database and load tests need a running local Supabase: npm run test:database, npm run test:load.
 export default defineConfig({
-  test: { exclude: [...configDefaults.exclude, "tests/database/**"] },
+  test: { exclude: [...configDefaults.exclude, "tests/database/**", "tests/load/**"] },
 });
