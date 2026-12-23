@@ -72,6 +72,12 @@ plain language. If something is unclear, email us at [privacy contact email].
 - A record when someone books, cancels, reports, or applies to be a barber, so we can investigate
   problems and abuse.
 
+**Crash reports**
+
+- If the app crashes, a short technical report: the error, the screen's code location, your phone
+  type (iOS, Android or web), the app version, and your account if you were signed in. Email
+  addresses and long numbers are removed before it is sent. We use it only to fix the app.
+
 **What we don't collect**
 
 - Your location, contacts, photos or payment details. Fade Society doesn't take payments, and you
@@ -125,7 +131,9 @@ We don't sell or rent your personal information, and we don't share it for adver
   - upcoming appointments are cancelled;
   - past appointments stay so the shop has a record of the visit, shown as "Deleted client" and
     with nothing that identifies you;
-  - reports stay so we can act on abuse, with your name removed.
+  - reports stay so we can act on abuse, with your name removed;
+  - crash reports stay, no longer linked to you.
+- **Crash reports** are deleted after 90 days.
 - **Backups** of the database may keep deleted information for up to [number] days before it is
   overwritten.
 
