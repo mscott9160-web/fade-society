@@ -15,6 +15,7 @@ app, with tests in `tests/database/security-fixes.test.ts`.
 | Medium                 | Weak sign-in settings: 6-character passwords, a reset code that lasts an hour.                                                                | Passwords of at least 10 characters (app and `config.toml`); the reset code lasts 15 minutes.                                                         |
 | Low                    | An empty name fell back to the start of the email address, shown to barbers and on reviews; names had no length limit.                        | The app requires a name of 2 to 40 characters; the database falls back to "Client" and keeps 40 characters.                                           |
 | Low                    | A client could move a confirmed appointment and it stayed confirmed.                                                                          | Moving a confirmed appointment sends it back to the barber to confirm.                                                                                |
+| Low                    | An applicant could change a pending application after the team checked it, and the unchecked details were approved. | Approval needs the "sent" time the team checked; a re-sent application is refused (update 37). |
 | Low                    | A tapped notification could open any screen.                                                                                                  | Only the Bookings screen.                                                                                                                             |
 | Low                    | Some older functions could still be called by signed-out visitors (each checked the user, so nothing leaked).                                 | Signed-out visitors can call no database function; new ones start the same way.                                                                       |
 
@@ -36,7 +37,6 @@ In the Supabase dashboard for the online project:
 
 ## Still open
 
-- Approving an application should refuse if the applicant changed it after the team's check.
 - Two barbers with the same name approved at the same moment can clash on their link name. The
   team approves one at a time, so this is unlikely.
 

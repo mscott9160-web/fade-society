@@ -24,6 +24,13 @@ async function mine(who: Person) {
   return (data as { status: string; decline_reason: string | null; shop_name: string }[])[0];
 }
 
+/** What the team copies from the queue while checking: the time the application was sent. */
+async function checkedVersion(who: Person) {
+  return must(
+    await admin.from("barber_applications").select("submitted_at").eq("user_id", who.id).single(),
+  ).submitted_at as string;
+}
+
 async function applicationId(who: Person) {
   return must(await admin.from("barber_applications").select("id").eq("user_id", who.id).single())
     .id as string;
@@ -83,6 +90,7 @@ describe("barber applications", () => {
     const studioId = must(
       await admin.rpc("approve_barber_application", {
         p_application_id: await applicationId(client),
+        p_checked_version: await checkedVersion(client),
       }),
     ) as string;
 
@@ -120,6 +128,7 @@ describe("barber applications", () => {
     must(
       await admin.rpc("approve_barber_application", {
         p_application_id: await applicationId(client),
+        p_checked_version: await checkedVersion(client),
         p_studio_id: shop.id,
       }),
     );
@@ -154,5 +163,29 @@ describe("barber applications", () => {
 
     await apply(client, { p_phone: "512-555-0199" });
     expect(await mine(client)).toMatchObject({ status: "pending", decline_reason: null });
+  });
+
+  it("refuses approval when the application changed after the team checked it", async () => {
+    const client = await signUp("Switching Barber");
+    await apply(client);
+    const id = await applicationId(client);
+    const checked = await checkedVersion(client);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await apply(client, { p_shop_name: "Different Shop", p_phone: "(512) 555-0111" });
+
+    const refused = await admin.rpc("approve_barber_application", {
+      p_application_id: id,
+      p_checked_version: checked,
+    });
+    expect(refused.error?.message).toMatch(/changed after you checked it/);
+    expect(await mine(client)).toMatchObject({ status: "pending" });
+
+    // After checking the new details, the new time works.
+    const approved = await admin.rpc("approve_barber_application", {
+      p_application_id: id,
+      p_checked_version: await checkedVersion(client),
+    });
+    expect(approved.error).toBeNull();
+    expect(await mine(client)).toMatchObject({ status: "approved", shop_name: "Different Shop" });
   });
 });
