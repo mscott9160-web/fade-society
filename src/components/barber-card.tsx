@@ -7,9 +7,11 @@ type BarberCardProps = {
   barber: Barber;
   studio?: Studio;
   onPress: () => void;
+  /** An extra line, such as the next open time. */
+  note?: string;
 };
 
-export function BarberCard({ barber, studio, onPress }: BarberCardProps) {
+export function BarberCard({ barber, studio, onPress, note }: BarberCardProps) {
   const theme = useCustomerTheme();
   const detail = [
     barber.specialty,
@@ -40,6 +42,11 @@ export function BarberCard({ barber, studio, onPress }: BarberCardProps) {
         >
           {detail.filter(Boolean).join(" • ")}
         </Text>
+        {note ? (
+          <Text style={[styles.detail, { color: theme.text, fontSize: 12 * theme.textScale }]}>
+            {note}
+          </Text>
+        ) : null}
       </View>
       <Text
         numberOfLines={2}
