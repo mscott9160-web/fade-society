@@ -96,12 +96,15 @@ export async function unlinkThisPhone(repository: ReminderRepository): Promise<v
   }
 }
 
+const REMINDER_SCREENS = ["/bookings"];
+
 /** Calls onOpen when someone taps a reminder, including one that launched the app. */
 export function onReminderOpened(onOpen: (url: string) => void): () => void {
   if (!phonePlatform()) return () => undefined;
   const open = (response: Notifications.NotificationResponse | null) => {
     const url = response?.notification.request.content.data?.url;
-    if (typeof url === "string" && url.startsWith("/")) onOpen(url);
+    // Only screens a reminder should open; anything else in a notification is ignored.
+    if (typeof url === "string" && REMINDER_SCREENS.includes(url)) onOpen(url);
   };
   open(Notifications.getLastNotificationResponse());
   const subscription = Notifications.addNotificationResponseReceivedListener(open);

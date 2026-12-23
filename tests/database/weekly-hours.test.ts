@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   admin,
   createStudio,
@@ -77,6 +77,19 @@ const book = (who: Person, startsAt: string) =>
     { serviceId: studio.serviceId, barberId: barber.id, startsAt },
     randomUUID(),
   );
+
+// Each client may have only 2 requests waiting per barber (update 0034). These tests reuse the
+// same clients, so earlier requests are closed between tests.
+afterEach(async () => {
+  must(
+    await admin
+      .from("bookings")
+      .update({ status: "cancelled" })
+      .eq("barber_id", barber.id)
+      .eq("status", "pending")
+      .select("id"),
+  );
+});
 
 beforeAll(async () => {
   studio = await createStudio("Hours Studio");

@@ -31,5 +31,10 @@ Once handled, set `status` to `resolved`:
 update reports set status = 'resolved' where id = '<report id>';
 ```
 
-To remove an abusive account, delete the user in **Authentication > Users**. That runs the same
-clean-up as account deletion.
+To stop an abusive account, **ban it first**: **Authentication > Users**, open the user, **Ban
+user**. That signs them out and stops new sign-ins straight away, and keeps the evidence.
+
+Deleting the user from the dashboard does **not** run the app's account-deletion clean-up, and it
+fails for anyone who has sent a message. Until there is a team-only delete function, leave banned
+accounts in place and ask their barbers to decline any requests still waiting, which frees those
+times.

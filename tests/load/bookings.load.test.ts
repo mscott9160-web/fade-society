@@ -145,7 +145,10 @@ describe("many people booking at once", () => {
         spaced.push(time);
     }
     const picks = spaced.slice(0, 30);
-    const outcomes = await Promise.all(picks.map((time, n) => tryBook(clients[n + 20], time)));
+    // People with no request waiting yet, so the 2-per-barber limit doesn't apply.
+    const waiting = new Set((await activeBookings()).map((row) => row.customer_id));
+    const fresh = clients.filter((client) => !waiting.has(client.id));
+    const outcomes = await Promise.all(picks.map((time, n) => tryBook(fresh[n], time)));
 
     expect(outcomes.filter((outcome) => outcome !== "booked")).toEqual([]);
     expect((await activeBookings()).length).toBe(before + picks.length);

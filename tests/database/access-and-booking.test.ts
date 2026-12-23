@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   admin,
   createStudio,
@@ -48,6 +48,19 @@ async function newBooking(customer = alex) {
   const slot = await openSlot(barber.id);
   return { slot, booking: await book(customer, slot.start) };
 }
+
+// Each client may have only 2 requests waiting per barber (update 0034). These tests reuse the
+// same clients, so earlier requests are closed between tests.
+afterEach(async () => {
+  must(
+    await admin
+      .from("bookings")
+      .update({ status: "cancelled" })
+      .eq("barber_id", barber.id)
+      .eq("status", "pending")
+      .select("id"),
+  );
+});
 
 describe("privacy", () => {
   it("shows clients only their own bookings", async () => {
@@ -220,6 +233,21 @@ describe("reviewing requests", () => {
     const { booking } = await newBooking();
     const confirmed = await barber.bookings.updateStatus(barber.id, booking.id, "confirmed");
     expect(confirmed.status).toBe("confirmed");
+    // Not before the visit has started.
+    await expect(barber.bookings.updateStatus(barber.id, booking.id, "completed")).rejects.toThrow(
+      "once its time has started",
+    );
+    const past = new Date(Date.now() - 3600000);
+    must(
+      await admin
+        .from("bookings")
+        .update({
+          starts_at: past.toISOString(),
+          ends_at: new Date(past.getTime() + 2700000).toISOString(),
+        })
+        .eq("id", booking.id)
+        .select("id"),
+    );
     const completed = await barber.bookings.updateStatus(barber.id, booking.id, "completed");
     expect(completed.status).toBe("completed");
   });
