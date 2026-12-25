@@ -101,6 +101,12 @@ export const legalDocuments: Record<"privacy" | "terms", LegalBlock[]> = {
       depth: 0,
       text: "A record when someone books, cancels, reports, or applies to be a barber, so we can investigate problems and abuse.",
     },
+    { kind: "p", text: "**Profile photos** (barbers only)" },
+    {
+      kind: "item",
+      depth: 0,
+      text: "A profile photo, if you add one. It is public: anyone who sees your profile or search results can see it. You can change or remove it at any time in Profile. We only access the one photo you choose, not the rest of your photo library.",
+    },
     { kind: "p", text: "**Crash reports**" },
     {
       kind: "item",
@@ -111,7 +117,7 @@ export const legalDocuments: Record<"privacy" | "terms", LegalBlock[]> = {
     {
       kind: "item",
       depth: 0,
-      text: "Your location, contacts, photos or payment details. Fade Society doesn't take payments, and you pay your barber directly.",
+      text: "Your location, contacts or payment details, or photos from clients. Fade Society doesn't take payments, and you pay your barber directly.",
     },
     {
       kind: "item",
@@ -208,7 +214,7 @@ export const legalDocuments: Record<"privacy" | "terms", LegalBlock[]> = {
     {
       kind: "item",
       depth: 1,
-      text: "your sign-in, profile, messages, conversations, reviews, blocks, reminder settings, notification tokens and barber application are deleted straight away;",
+      text: "your sign-in, profile, profile photo, messages, conversations, reviews, blocks, reminder settings, notification tokens and barber application are deleted straight away;",
     },
     { kind: "item", depth: 1, text: "upcoming appointments are cancelled;" },
     {

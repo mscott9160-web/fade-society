@@ -9,6 +9,8 @@ import type { Booking } from "@/domain/models";
 import { useBookingTimeZone } from "@/hooks/use-booking-time-zone";
 import { BookingLinkCard } from "@/components/booking-link-card";
 import { useCustomerTheme } from "@/hooks/use-customer-theme";
+import { BarberAvatar } from "@/components/barber-avatar";
+import { BarberPhotoButtons } from "@/components/barber-photo-buttons";
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -47,7 +49,18 @@ export default function ProfileScreen() {
           Profile
         </Text>
         <View style={[styles.profileCard, { backgroundColor: theme.inverseSurface }]}>
-          <View style={styles.avatar} />
+          <BarberAvatar
+            name={name}
+            photoUrl={providerBarber?.photoUrl}
+            size={82}
+            style={styles.avatar}
+          />
+          {providerBarber && !localMode && (
+            <BarberPhotoButtons
+              barberId={providerBarber.id}
+              hasPhoto={Boolean(providerBarber.photoUrl)}
+            />
+          )}
           <Text style={styles.name}>{name}</Text>
           {providerMode ? (
             <>
@@ -192,13 +205,7 @@ function createStyles(theme: ReturnType<typeof useCustomerTheme>) {
       alignItems: "center",
       marginTop: 18,
     },
-    avatar: {
-      width: 82,
-      height: 82,
-      borderRadius: 41,
-      backgroundColor: "#D9B778",
-      marginBottom: 12,
-    },
+    avatar: { marginBottom: 12 },
     name: { color: theme.inverseText, fontSize: 23 * theme.textScale, fontWeight: "800" },
     handle: { color: theme.inverseText, marginTop: 4, fontSize: 14 * theme.textScale },
     bio: {

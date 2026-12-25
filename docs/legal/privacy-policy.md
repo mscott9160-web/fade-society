@@ -72,6 +72,12 @@ plain language. If something is unclear, email us at [privacy contact email].
 - A record when someone books, cancels, reports, or applies to be a barber, so we can investigate
   problems and abuse.
 
+**Profile photos** (barbers only)
+
+- A profile photo, if you add one. It is public: anyone who sees your profile or search results
+  can see it. You can change or remove it at any time in Profile. We only access the one photo
+  you choose, not the rest of your photo library.
+
 **Crash reports**
 
 - If the app crashes, a short technical report: the error, the screen's code location, your phone
@@ -80,7 +86,7 @@ plain language. If something is unclear, email us at [privacy contact email].
 
 **What we don't collect**
 
-- Your location, contacts, photos or payment details. Fade Society doesn't take payments, and you
+- Your location, contacts or payment details, or photos from clients. Fade Society doesn't take payments, and you
   pay your barber directly.
 - Analytics, advertising IDs or tracking across other apps and websites.
 
@@ -126,7 +132,7 @@ We don't sell or rent your personal information, and we don't share it for adver
 
 - **While you have an account,** we keep your information so the app works.
 - **When you delete your account:**
-  - your sign-in, profile, messages, conversations, reviews, blocks, reminder settings,
+  - your sign-in, profile, profile photo, messages, conversations, reviews, blocks, reminder settings,
     notification tokens and barber application are deleted straight away;
   - upcoming appointments are cancelled;
   - past appointments stay so the shop has a record of the visit, shown as "Deleted client" and

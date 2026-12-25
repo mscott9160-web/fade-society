@@ -29,6 +29,8 @@ export type Barber = {
   reviewCount?: number;
   /** The barber's booking link name, as in /b/<handle>. */
   handle?: string;
+  /** Web address of the barber's profile photo, if they added one. */
+  photoUrl?: string;
 };
 
 export type Service = {

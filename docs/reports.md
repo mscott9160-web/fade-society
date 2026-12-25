@@ -46,3 +46,10 @@ appointments and frees those times. The reason is kept in `audit_events`
 (`account_deleted_by_team`). It refuses if the person is the only owner of a shop with other
 members; make someone else an owner first. Tell the affected clients their appointment was
 cancelled. They could sign up again with the same email, so keep the ban in mind if they return.
+
+If they were a barber with a profile photo, also delete it: **Storage > barber-photos**, open the
+folder named with their user id, and delete `profile`. Run this first to see whether there is one:
+
+```sql
+select name from storage.objects where bucket_id = 'barber-photos' and name like '<user id>/%';
+```
