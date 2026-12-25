@@ -9,6 +9,9 @@ on:
       - "tests/database/**"
       - "scripts/test-database.mjs"
       - "vitest.database.config.ts"
+      - "tests/upgrade/**"
+      - "scripts/rehearse-upgrade.mjs"
+      - "vitest.upgrade.config.ts"
       - "package-lock.json"
       - ".github/workflows/database-tests.yml"
   workflow_dispatch:
@@ -28,3 +31,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:database
+      # Applies the newer updates on top of a database with realistic data at update 20, like the
+      # online one. See docs/update-day.md.
+      - run: npm run rehearse:upgrade

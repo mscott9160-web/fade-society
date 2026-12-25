@@ -57,7 +57,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:database": "node scripts/test-database.mjs",
-    "test:load": "node scripts/test-database.mjs --load"
+    "test:load": "node scripts/test-database.mjs --load",
+    "rehearse:upgrade": "node scripts/rehearse-upgrade.mjs"
   },
   "private": true
 }

@@ -45,14 +45,15 @@ $$;
 
 revoke all on function public.make_barber_handle(text, uuid) from public, anon, authenticated;
 
--- Existing barbers get a handle from their name.
+-- Existing barbers get a handle from their name. Whoever joined first keeps the plain one
+-- (jordan-fade) when two share a name.
 do $$
 declare
   barber record;
 begin
   for barber in
     select b.id, u.display_name from public.barbers b join public.users u on u.id = b.id
-    order by b.id
+    order by u.created_at, b.id
   loop
     update public.barbers
        set handle = public.make_barber_handle(barber.display_name, barber.id)
